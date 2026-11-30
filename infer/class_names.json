@@ -25,13 +25,21 @@
     "BMFO": "burnt mark / fake open"
   },
   "sota_metrics": {
-    "evaluated_on": "DsPCBSD+ val split (2051 images, 4092 GT bboxes)",
-    "evaluator": "pycocotools (COCOeval)",
-    "mAP@0.5:0.95_EMA": 0.5397,
-    "mAP@0.5": 0.8677,
-    "mAP@0.75": 0.571,
-    "provenance": "Re-evaluated values mirrored from inference/infer/class_names.json on 2026-11-30. The training-loop EMA peak 0.5411 stays documented in docs/results.md 4.1 and is not the headline metric.",
-    "vs_yolo26x_baseline": "not retained -- YOLO26x does not exist in published literature, so no comparison number is published"
+    "record_type": "training-loop record; superseded as the headline metric by the pycocotools re-evaluation",
+    "headline": {
+      "mAP@0.5:0.95": 0.5397,
+      "mAP@0.5": 0.8677,
+      "evaluator": "pycocotools (COCOeval) on DsPCBSD+ val (2051 images, 4092 GT boxes)",
+      "source": "inference/infer/class_names.json",
+      "checked": "2026-11-30"
+    },
+    "training_loop_record": {
+      "note": "v11a epoch 9 EMA values logged during training; kept as history, not the published headline",
+      "mAP@0.5:0.95_EMA": 0.5411,
+      "mAP@0.5": 0.8478,
+      "mAP@0.75": 0.5353
+    },
+    "vs_yolo26x_baseline": "not published -- YOLO26x is not a verifiable public model; see docs/results.md section 5"
   },
   "recommended_conf_threshold": 0.3
 }

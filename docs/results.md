@@ -117,7 +117,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 | 9 | v11a | 5e-5 | 0.5225 | 0.8478 | **0.5411** ← 本倉釋出的 checkpoint |
 | 10 | v11a | 5e-5 | 0.5278 | 0.8503 | 0.5395 |
 
-`infer/class_names.json` 的 `sota_metrics`（mAP@0.5:0.95_EMA 0.5411、mAP@0.5 0.8478、mAP@0.75 0.5353）即 ep9 該列的留存紀錄。
+`infer/class_names.json` 的 `sota_metrics.training_loop_record`（mAP@0.5:0.95_EMA 0.5411、mAP@0.5 0.8478、mAP@0.75 0.5353）即 ep9 該列的留存紀錄；同一檔的 `sota_metrics.headline` 已指向本倉主指標（0.5397／0.8677），避免兩份 JSON 各說一套。
 
 **注意 0.5397 這個數字的雙重身分**：它同時是（i）上表 v11a **ep8 的訓練迴路 EMA 值**，與（ii）第 1 節 **pycocotools 端到端重評值**。兩者定義不同、數值巧合。本倉以（ii）為主指標，因為它的協定完全由倉內腳本定義（`eval_val.py`）、並由三種子實驗支持（`eval_ci.py`）。引用時請勿把兩者混寫。
 
