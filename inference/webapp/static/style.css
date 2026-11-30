@@ -1,0 +1,910 @@
+/* =========================================================================
+   PCB AOI — editorial print look
+   ------------------------------------------------------------------------
+   Subject: a single PCB image under inspection. The image is the only
+   protagonist; everything else is print chrome (registration marks, page
+   numbers, marginalia) — not a software UI.
+
+   Palette: paper white + black ink + a single stamp red. The 9 defect
+   class colors are borrowed from Okabe-Ito but used at small scale only
+   (bbox chips), so they read as ink swatches rather than buttons.
+
+   Type: Cormorant Garamond for serif display (the "editorial" voice) +
+   Inter for body + JetBrains Mono for the small numeric data. Mono is
+   reserved for actual numbers, never for labels.
+   ========================================================================= */
+
+:root {
+  /* Ink */
+  --paper: #F5F2EB;
+  --paper-2: #ECE7DC;
+  --ink: #0D0D0D;
+  --ink-2: #2A2A2A;
+  --ink-dim: #5C5A53;
+  --ink-faint: #9A968B;
+  --rule: rgba(13, 13, 13, 0.18);
+  --rule-soft: rgba(13, 13, 13, 0.08);
+
+  /* Stamp red — the only chromatic accent. Used for the quality seal
+     and the bbox stroke when a detection is "highlighted". */
+  --stamp: #C8341B;
+  --stamp-ink: #8C1F0E;
+
+  /* Okabe-Ito class colors, kept from the model side. Used at small
+     scale as ink swatches inside the bbox card. */
+  --cls-1: #0072B2;  /* SH  blue */
+  --cls-2: #E69F00;  /* SP  orange */
+  --cls-3: #000000;  /* SC  black */
+  --cls-4: #F0E442;  /* OP  yellow */
+  --cls-5: #009E73;  /* MB  bluish green */
+  --cls-6: #D55E00;  /* HB  vermillion */
+  --cls-7: #CC79A7;  /* CS  reddish purple */
+  --cls-8: #56B4E9;  /* CFO sky blue */
+  --cls-9: #808080;  /* BMFO gray */
+
+  --font-serif: "Cormorant Garamond", "GT Sectra", Georgia, "Times New Roman", serif;
+  --font-sans:  "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:  "JetBrains Mono", ui-monospace, "SFMono-Regular", "Consolas", monospace;
+
+  --duration-fast: 200ms;
+  --duration-stamp: 480ms;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* The whole page has a barely-perceptible paper texture — a single
+   hairline dot grid.  This is what makes the page feel like paper and
+   not a screen. */
+body.page {
+  background:
+    radial-gradient(circle at 1px 1px, rgba(13, 13, 13, 0.04) 1px, transparent 1.4px) 0 0 / 14px 14px,
+    var(--paper);
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+/* Skip link for keyboard users. */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  z-index: 1000;
+}
+.skip-link:focus { top: 8px; }
+
+/* The whole desktop-only screen. */
+@media (max-width: 1100px) {
+  body.page { overflow: auto; }
+  .spread { padding: 24px; min-height: 100vh; height: auto !important; }
+}
+
+/* =========================================================================
+   .spread — the page itself. A 1200-ish px tall window containing one
+   article, no scroll, no margins. The article owns everything.
+   ========================================================================= */
+.spread {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  min-height: 100vh;
+  height: 100vh;
+  padding: 36px 48px 32px;
+}
+
+/* The ".plate" is a 3-row, 3-column grid:
+   row 1: masthead  command  margin
+   row 2: stage     stage    margin
+   row 3: colophon  colophon margin
+   The .command (new specimen) is in its own column (the middle of
+   the top row), so it can never collide with the masthead text or
+   the margin column. */
+.plate {
+  position: relative;
+  flex: 0 1 1200px;
+  width: 100%;
+  max-width: 1200px;
+  background: var(--paper-2);
+  border: 1px solid var(--ink);
+  box-shadow:
+    0 1px 0 rgba(13, 13, 13, 0.06),
+    0 12px 40px -16px rgba(13, 13, 13, 0.25);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 220px;
+  grid-template-rows: 56px 1fr 32px;
+  grid-template-areas:
+    "masthead  command  margin"
+    "stage     stage    margin"
+    "colophon  colophon margin";
+  column-gap: 0;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ----- 4-corner registration marks (print cuons). Each is a 12×12 L
+   formed by two 1px ink lines. They are load-bearing decoration: they
+   say "this is a print artifact, not a screen UI". */
+.reg {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+.reg::before, .reg::after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+  opacity: 0.85;
+}
+.reg--tl { top: 8px;    left: 8px;   }
+.reg--tl::before { top: 0; left: 0; width: 14px; height: 1px; }
+.reg--tl::after  { top: 0; left: 0; width: 1px;  height: 14px; }
+.reg--tr { top: 8px;    right: 8px;  }
+.reg--tr::before { top: 0; right: 0; left: auto; width: 14px; height: 1px; }
+.reg--tr::after  { top: 0; right: 0; left: auto; width: 1px;  height: 14px; }
+.reg--bl { bottom: 8px; left: 8px;   }
+.reg--bl::before { bottom: 0; left: 0; top: auto; width: 14px; height: 1px; }
+.reg--bl::after  { bottom: 0; left: 0; top: auto; width: 1px;  height: 14px; }
+.reg--br { bottom: 8px; right: 8px;  }
+.reg--br::before { bottom: 0; right: 0; left: auto; top: auto; width: 14px; height: 1px; }
+.reg--br::after  { bottom: 0; right: 0; left: auto; top: auto; width: 1px;  height: 14px; }
+
+/* =========================================================================
+   Masthead — top-left of the plate. Just a journal name + a thin rule
+   + a one-line caption. Serif at 28pt, italic in the eyebrow.
+   ========================================================================= */
+.masthead {
+  grid-area: masthead;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 24px 12px 32px;
+  border-bottom: 1px solid var(--rule);
+}
+.masthead__journal {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  color: var(--ink);
+}
+.masthead__rule {
+  width: 18px;
+  height: 1px;
+  background: var(--ink);
+  opacity: 0.6;
+}
+.masthead__caption {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.masthead__sep { color: var(--ink-faint); }
+
+/* The "+ new specimen" command sits in the masthead row's right edge
+   — placed via grid-area, NOT absolute positioning, so it can never
+   collide with the margin column. */
+.command {
+  grid-area: masthead;
+  align-self: center;
+  justify-self: end;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 0;
+  margin-right: 32px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--ink);
+  cursor: pointer;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+.command:hover { opacity: 0.55; }
+.command:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+.command__plus {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+/* =========================================================================
+   Stage — the central area that holds the image or the empty invitation.
+   ========================================================================= */
+.stage {
+  grid-area: stage;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 28px 20px;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paper-2);
+  cursor: default;
+}
+.stage.is-drag { background: var(--paper); }
+.stage.is-drag .stage__headline { transform: scale(1.01); }
+
+/* Empty state — single editorial invitation. Serif headline.
+   Nothing else. */
+.stage__empty {
+  text-align: center;
+  max-width: 520px;
+  padding: 24px;
+  cursor: pointer;
+}
+.stage__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin: 0 0 20px;
+}
+.stage__headline {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.25;
+  color: var(--ink);
+  margin: 0 0 18px;
+  font-style: italic;
+  transition: transform 400ms var(--ease);
+}
+.stage__headline::first-line {
+  font-style: normal;
+  font-weight: 500;
+}
+.stage__hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0;
+}
+
+/* =========================================================================
+   Loaded stage — image + bboxes + zoom + seal + queue.
+   The layout is a vertical flex column: the viewport fills the
+   remaining space, the queue (when present) takes a fixed row at
+   the bottom, and the zoombar + seal float INSIDE the viewport
+   (not over the queue). This means the queue and the controls can
+   never overlap.
+   ========================================================================= */
+.stage__loaded {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Viewport: the actual image + bbox layer. Centered.
+   To keep the image from feeling tiny in the plate, we add a
+   metadata strip ("226 × 226 px · scale 1 grid = 1.0 mm @ 1.0×")
+   tucked into the top-right corner. Real AOI microscopes display
+   the pixel-to-mm ratio next to the image; the data is real,
+   not decorative. */
+.viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 28px;
+  background:
+    radial-gradient(ellipse at center, transparent 60%, rgba(13, 13, 13, 0.04) 100%),
+    var(--paper-2);
+  cursor: grab;
+}
+.viewport.is-panning { cursor: grabbing; }
+
+/* Plate = image + bboxes in one container. The container is what
+   gets the zoom transform applied, so the image and the bboxes
+   always stay registered. object-fit: contain on the image keeps
+   the aspect ratio; the bbox layer overlays the image exactly. */
+.viewport__plate {
+  position: relative;
+  display: inline-block;       /* shrink to image size */
+  max-width: 100%;
+  max-height: 100%;
+  transform-origin: center center;
+  will-change: transform;
+  line-height: 0;              /* kill inline baseline gap */
+}
+.viewport__image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 12px rgba(13, 13, 13, 0.12));
+}
+
+/* Bbox layer sits inside the plate container, so its % coordinates
+   are relative to the image, and its position scales with the plate's
+   transform. */
+.viewport__bboxes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Specimen metadata — appears in the top-right of the viewport once
+   an image is loaded. Tells the viewer the image's pixel dimensions
+   and the current mm-per-grid ratio (1 grid = 1 mm at 1.0×, scales
+   inversely with zoom). Real AOI machines always show this. */
+.viewport__meta {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 2;
+  font-family: var(--font-mono);
+  color: var(--ink-dim);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: right;
+  line-height: 1.5;
+}
+.viewport__meta strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+.viewport__meta-rule {
+  width: 24px;
+  height: 1px;
+  background: var(--ink);
+  margin: 2px 0;
+  opacity: 0.6;
+}
+
+/* Bbox layer — sits over the image. Layer is pointer-passive; each
+   bbox is a real <button> that can be clicked. */
+.viewport__bboxes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bbox {
+  position: absolute;
+  /* 1.5px stroke like a print hairline; the dark outline ensures the
+     stroke stays visible on the copper-rail substrate. */
+  border: 1.5px solid var(--cls, var(--ink));
+  box-shadow: 0 0 0 1px rgba(13, 13, 13, 0.55);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  /* Staggered entrance: every bbox gets its own animation delay so
+     they stamp in one at a time, like a printer's passes. */
+  animation: bboxIn 320ms var(--ease) backwards;
+  transition: filter 160ms var(--ease), transform 160ms var(--ease);
+}
+.bbox:hover { filter: brightness(0.92); }
+.bbox.is-active {
+  /* When selected: 2px stroke in stamp red, no shadow. */
+  border-color: var(--stamp);
+  border-width: 2px;
+  box-shadow: 0 0 0 1px var(--stamp);
+  z-index: 2;
+}
+.bbox.is-hidden {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+.bbox.is-hidden:hover { opacity: 0.4; }
+@keyframes bboxIn {
+  from { opacity: 0; transform: scale(0.96); transform-origin: top left; }
+  to   { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bbox { animation: none; }
+}
+
+/* The bbox's code chip — 4-char class code floating ABOVE the bbox
+   (not inside it), like a flag/bookmark tucked into the top edge of
+   the rectangle. Sits -1px above so its baseline aligns with the
+   box's top stroke; the chip itself is short (16-24px tall) and is
+   always fully outside the bbox area so the box itself stays
+   visually clean. */
+.bbox__chip {
+  position: absolute;
+  top: -17px;
+  left: -1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 4px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  line-height: 1.4;
+  border: 1px solid var(--ink);
+  border-left: 6px solid var(--cls, var(--ink));
+  transition: background var(--duration-fast) var(--ease);
+  pointer-events: none;  /* chip is decoration; the bbox button gets the click */
+}
+.bbox.is-active .bbox__chip {
+  background: var(--stamp);
+  color: var(--paper);
+  border-color: var(--stamp);
+  border-left-color: var(--stamp-ink);
+}
+
+/* Score — same chip, right side. Fades in on hover/active. */
+.bbox__score {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  display: inline-block;
+  padding: 2px 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease);
+}
+.bbox:hover .bbox__score,
+.bbox.is-active .bbox__score {
+  opacity: 1;
+  transform: translateY(0);
+}
+.bbox.is-active .bbox__score {
+  background: var(--stamp-ink);
+}
+
+/* Expanded card — the bbox's full data sheet. Floats to the right
+   of the bbox when active. Closes on outside click. */
+.bbox__card {
+  position: absolute;
+  top: -1px;
+  left: calc(100% + 10px);
+  z-index: 5;
+  width: 220px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 12px 14px 14px;
+  pointer-events: auto;
+  /* Default: hidden. Shown when .bbox.is-active. */
+  opacity: 0;
+  transform: translateX(-4px);
+  visibility: hidden;
+  transition: opacity var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease), visibility 0s linear var(--duration-fast);
+}
+.bbox.is-active .bbox__card {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+  transition: opacity var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease), visibility 0s;
+}
+.bbox__card-class {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin: 0 0 2px;
+}
+.bbox__card-name {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-style: italic;
+  color: var(--ink);
+  margin: 0 0 10px;
+  line-height: 1.2;
+}
+.bbox__card-rule {
+  width: 24px;
+  height: 1px;
+  background: var(--ink);
+  margin: 0 0 10px;
+}
+.bbox__card-coord {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  margin: 0 0 4px;
+  line-height: 1.5;
+}
+.bbox__card-coord span {
+  color: var(--ink-dim);
+  display: inline-block;
+  min-width: 14px;
+  margin-right: 4px;
+}
+
+/* When a card would overflow the right edge, flip to the left. */
+.bbox.is-flip .bbox__card {
+  left: auto;
+  right: calc(100% + 10px);
+  transform: translateX(4px);
+}
+.bbox.is-flip.is-active .bbox__card { transform: translateX(0); }
+
+/* The bbox's connector line — a hairline from the bbox to the card. */
+.bbox__connector {
+  position: absolute;
+  top: 11px;
+  left: 100%;
+  width: 10px;
+  height: 1px;
+  background: var(--ink);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+.bbox.is-active .bbox__connector { opacity: 1; }
+.bbox.is-flip .bbox__connector {
+  left: auto;
+  right: 100%;
+}
+
+/* Scan line — only visible during inference, sweeps once. */
+.scan-line {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 28px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--stamp), transparent);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.scan-line.is-scanning {
+  opacity: 1;
+  animation: scanSweep 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes scanSweep {
+  0%   { transform: translateY(0); }
+  100% { transform: translateY(calc(100% - 1.5px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-line.is-scanning { animation: none; opacity: 0.6; }
+}
+
+/* =========================================================================
+   Zoom bar — bottom-right of the viewport, paired with the seal.
+   Putting it on the right (instead of the left) leaves the bottom-
+   left clear for the queue strip when the queue appears, so they
+   never overlap. Positioned absolutely INSIDE the viewport (not
+   the stage), so the queue (which lives in stage__loaded, below
+   the viewport) can never collide.
+   ========================================================================= */
+.zoombar {
+  position: absolute;
+  right: 132px;          /* leave room for the 96px-wide seal + 12px gap */
+  bottom: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-dim);
+  z-index: 4;
+  pointer-events: auto;
+  background: rgba(245, 242, 235, 0.85);
+  padding: 4px 8px;
+  border: 1px solid var(--rule-soft);
+  backdrop-filter: blur(4px);
+}
+.zoombar__btn {
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+.zoombar__btn:hover { opacity: 0.55; }
+.zoombar__btn:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
+.zoombar__readout {
+  min-width: 36px;
+  text-align: center;
+  color: var(--ink);
+  font-feature-settings: "tnum";
+}
+.zoombar__sep {
+  color: var(--ink-faint);
+  margin: 0 2px;
+}
+
+/* =========================================================================
+   Seal — bottom-right of the stage. Stamps down when inference
+   finishes. Sized to fit, rotated slightly to feel like a real ink
+   stamp pressed at an angle.
+   ========================================================================= */
+.seal {
+  position: absolute;
+  right: 24px;
+  bottom: 14px;
+  width: 96px;
+  height: 96px;
+  color: var(--stamp);
+  z-index: 4;
+  opacity: 0.5;
+  transform: rotate(-6deg) scale(0.96);
+  transform-origin: center center;
+  transition: opacity var(--duration-fast) var(--ease), transform var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+  filter: drop-shadow(0 0 1px rgba(200, 52, 27, 0.18));
+  pointer-events: none;
+}
+.seal.is-armed {
+  opacity: 1;
+  /* The "stamping" motion: overshoot, settle. Like a real ink stamp. */
+  animation: stampPress var(--duration-stamp) var(--ease-stamp) 1;
+}
+@keyframes stampPress {
+  0%   { opacity: 0; transform: rotate(-12deg) scale(1.6); }
+  60%  { opacity: 1; transform: rotate(-4deg)  scale(0.94); }
+  100% { opacity: 1; transform: rotate(-6deg)  scale(0.96); }
+}
+.seal svg { width: 100%; height: 100%; display: block; }
+.seal__top, .seal__bot, .seal__sig {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+.seal__big {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal.is-armed { animation: none; }
+}
+
+/* =========================================================================
+   Queue — sits in its own row at the bottom of the stage, NEVER
+   overlapping the zoom bar or seal. Only shown when the queue
+   actually has thumbnails (more than one specimen uploaded). The
+   ".queue:has(.queue__thumb)" rule is more robust than ":not(:empty)"
+   because we have a static label span inside.
+   ========================================================================= */
+.queue {
+  flex: 0 0 auto;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 24px;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  z-index: 3;
+  min-height: 50px;
+}
+.queue:has(.queue__thumb) { display: flex; }
+.queue__label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-right: 4px;
+  flex: 0 0 auto;
+}
+.queue__thumb {
+  position: relative;
+  width: 48px;
+  height: 32px;
+  flex: 0 0 auto;
+  background: var(--ink);
+  cursor: pointer;
+  border: 1px solid var(--rule);
+  transition: border-color var(--duration-fast) var(--ease);
+  overflow: hidden;
+}
+.queue__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.6); }
+.queue__thumb.is-active { border-color: var(--stamp); border-width: 1.5px; }
+.queue__thumb-count {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  padding: 1px 3px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1;
+  font-weight: 600;
+}
+
+/* =========================================================================
+   Margin — right column. The findings live here, like a curator's notes
+   next to a museum piece.
+   ========================================================================= */
+.margin {
+  grid-area: margin;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--rule);
+  background: var(--paper);
+  min-height: 0;
+}
+.margin__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 20px 22px 12px;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.margin__eyebrow {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--ink);
+}
+.margin__count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+  font-feature-settings: "tnum";
+}
+.margin__list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  min-height: 0;
+}
+.margin__item {
+  position: relative;
+  padding: 14px 22px 14px 26px;
+  border-bottom: 1px solid var(--rule-soft);
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease);
+}
+.margin__item:hover { background: var(--paper-2); }
+.margin__item.is-active { background: var(--paper-2); }
+.margin__item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: var(--stamp);
+}
+.margin__item-class {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-style: italic;
+  color: var(--ink);
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.2;
+}
+.margin__item-class::before {
+  /* A small swatch of the class color, like a printer's ink dot. */
+  content: "";
+  width: 7px;
+  height: 7px;
+  background: var(--cls, var(--ink));
+  display: inline-block;
+  flex: 0 0 auto;
+}
+.margin__item-code {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+  margin: 0 0 6px;
+}
+.margin__item-coord {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-dim);
+  letter-spacing: 0.02em;
+  margin: 0;
+  font-feature-settings: "tnum";
+  line-height: 1.5;
+}
+.margin__item.is-hidden { opacity: 0.4; }
+.margin__item.is-hidden .margin__item-class,
+.margin__item.is-hidden .margin__item-code,
+.margin__item.is-hidden .margin__item-coord { text-decoration: line-through; text-decoration-color: var(--ink-faint); }
+
+/* Empty state of the margin. */
+.margin__empty {
+  list-style: none;
+  margin: 0;
+  padding: 26px 22px;
+}
+.margin__empty-line-1 {
+  display: block;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.margin__empty-line-2 {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* =========================================================================
+   Colophon — bottom-left, tiny single line, the only log the user sees.
+   ========================================================================= */
+.colophon {
+  grid-area: colophon;
+  display: flex;
+  align-items: center;
+  padding: 0 32px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* Focus ring — only on keyboard, in ink, no glow. */
+:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}

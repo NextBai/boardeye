@@ -1,0 +1,5 @@
+rfdetr>=1.8.0
+torch>=2.6.0
+supervision>=0.29.0
+Pillow>=10.0.0
+pycocotools>=2.0.7

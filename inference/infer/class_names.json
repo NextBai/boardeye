@@ -1,0 +1,64 @@
+{
+  "model": "RF-DETR-Large",
+  "num_classes": 9,
+  "input_resolution": 640,
+  "classes": ["SH", "SP", "SC", "OP", "MB", "HB", "CS", "CFO", "BMFO"],
+  "class_descriptions": {
+    "SH": "solder hole",
+    "SP": "spurious copper",
+    "SC": "short circuit",
+    "OP": "open circuit",
+    "MB": "mouse bite",
+    "HB": "hole breakout",
+    "CS": "copper splash",
+    "CFO": "conducting filament",
+    "BMFO": "burnt mark / fake open"
+  },
+  "sota_metrics": {
+    "evaluated_on": "DsPCBSD+ val split (2051 images, 4092 GT bboxes)",
+    "evaluator": "pycocotools (COCOeval)",
+    "multi_seed": {
+      "n_seeds": 3,
+      "seeds": [0, 1, 2],
+      "cudnn_deterministic": true,
+      "t_critical_95_df2": 4.303,
+      "mAP@0.5:0.95": {"mean": 0.5397, "std": 0.0, "ci95": 0.0},
+      "mAP@0.5":      {"mean": 0.8677, "std": 0.0, "ci95": 0.0},
+      "interpretation": "Identical results across 3 seeds under cudnn.deterministic=True — checkpoint + inference is fully reproducible; CI95 collapses to 0."
+    },
+    "mAP@0.5:0.95_EMA": 0.5397,
+    "mAP@0.5":          0.8677,
+    "mAP@0.75":         0.5710,
+    "AP_small":         0.4563,
+    "AP_medium":        0.6012,
+    "AP_large":         0.7386,
+    "AR_max1":          0.4321,
+    "AR_max10":         0.6589,
+    "AR_max100":        0.6895,
+    "per_class_AP_at_0.5_0.95": {
+      "SH":  0.5805,
+      "SP":  0.4025,
+      "SC":  0.5446,
+      "OP":  0.5623,
+      "MB":  0.4276,
+      "HB":  0.8321,
+      "CS":  0.5167,
+      "CFO": 0.4868,
+      "BMFO":0.5006
+    },
+    "per_class_AP_at_0.5": {
+      "SH":  0.9283,
+      "SP":  0.8611,
+      "SC":  0.8440,
+      "OP":  0.9087,
+      "MB":  0.8306,
+      "HB":  0.9770,
+      "CS":  0.7769,
+      "CFO": 0.7758,
+      "BMFO":0.9004
+    },
+    "vs_yolo26x_baseline": "see README — YOLO26x does not exist in published literature, comparison not retained"
+  },
+  "recommended_conf_threshold": 0.3,
+  "evaluation_command": "python eval_val.py --weights checkpoint_best_ema.pth --batch-size 16 --output eval_results.json"
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1280" />
+  <title>PCB AOI — RF-DETR-L</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2228%22%20height%3D%2228%22%20fill%3D%22%23F5F2EB%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%229%22%20fill%3D%22none%22%20stroke%3D%22%23C8341B%22%20stroke-width%3D%221.5%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2220%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%22%20font-size%3D%2210%22%20fill%3D%22%23C8341B%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body class="page">
+  <a class="skip-link" href="#plate">skip to plate</a>
+
+  <main class="spread" data-app>
+
+    <!-- The single, full-bleed image plate. Everything else is chrome. -->
+    <article class="plate" id="plate" aria-label="Specimen plate">
+
+      <!-- Print registration marks — 4 corners, copper hairline, 14px L-shape.
+           They're load-bearing decoration: they say "this is a print
+           artifact, not a screen UI". -->
+      <span class="reg reg--tl" aria-hidden="true"></span>
+      <span class="reg reg--tr" aria-hidden="true"></span>
+      <span class="reg reg--bl" aria-hidden="true"></span>
+      <span class="reg reg--br" aria-hidden="true"></span>
+
+      <!-- Top-left: tiny journal header. No masthead, no metrics row. -->
+      <header class="masthead">
+        <div class="masthead__journal">PCB&nbsp;AOI</div>
+        <div class="masthead__rule"></div>
+        <div class="masthead__caption">
+          <span>RF-DETR-L</span>
+          <span class="masthead__sep">·</span>
+          <span>DsPCBSD+</span>
+          <span class="masthead__sep">·</span>
+          <span>9&nbsp;classes</span>
+        </div>
+      </header>
+
+      <!-- Top-right persistent action lives inside the plate's top edge
+           but the marginalia column starts below it, so they don't
+           collide. -->
+      <button class="command" data-add-btn type="button">
+        <span class="command__plus">+</span>
+        <span class="command__label">new specimen</span>
+      </button>
+
+      <!-- Drop zone: the entire plate. Empty state is a single
+           editorial invitation, centered. -->
+      <section class="stage" data-stage>
+        <div class="stage__empty" data-stage-empty>
+          <p class="stage__eyebrow">Plate empty</p>
+          <h1 class="stage__headline">
+            Drop a PCB image to begin<br/>
+            automatic optical inspection.
+          </h1>
+          <p class="stage__hint">drag · click to browse · paste from clipboard</p>
+        </div>
+
+        <!-- Loaded: the image + bboxes + zoom + seal + queue -->
+        <div class="stage__loaded" data-stage-loaded hidden>
+
+          <div class="viewport" data-viewport>
+            <!-- The image + bboxes share a wrapper that the zoom
+                 transform is applied to. Putting them in the SAME
+                 containing block means bbox % coordinates track the
+                 image exactly, and a single transform on the wrapper
+                 scales both together. -->
+            <div class="viewport__plate" data-stage-plate>
+              <img class="viewport__image" data-stage-image alt="Specimen" draggable="false" />
+              <!-- Bbox layer: each bbox is a real <button>, clickable, with
+                   a floating 4-char code chip in the corner. -->
+              <div class="viewport__bboxes" data-bbox-layer></div>
+            </div>
+            <div class="scan-line" data-scan-line aria-hidden="true"></div>
+            <!-- Specimen metadata: real data (px size + mm ratio) so the
+                 strip earns its place and fills the empty corner. -->
+            <div class="viewport__meta" data-viewport-meta aria-hidden="true">
+              <span><strong data-meta-px>— × — px</strong></span>
+              <span class="viewport__meta-rule" aria-hidden="true"></span>
+              <span>1&nbsp;grid&nbsp;=&nbsp;<strong data-meta-mm>— mm</strong></span>
+            </div>
+          </div>
+
+          <!-- Zoom — minimal, bottom-left, in a single mono line. -->
+          <div class="zoombar" role="toolbar" aria-label="Magnification">
+            <button class="zoombar__btn" data-zoom-out type="button" aria-label="Zoom out" title="Zoom out">−</button>
+            <span class="zoombar__readout" data-zoom-readout>1.0×</span>
+            <button class="zoombar__btn" data-zoom-in type="button" aria-label="Zoom in" title="Zoom in">+</button>
+            <span class="zoombar__sep" aria-hidden="true">/</span>
+            <button class="zoombar__btn" data-zoom-reset type="button" aria-label="Fit" title="Fit to plate">⤢</button>
+          </div>
+
+          <!-- Quality seal — bottom-right. Stamps down when inference
+               finishes. -->
+          <div class="seal" data-seal aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="120" height="120">
+              <circle class="seal__ring" cx="60" cy="60" r="56" fill="none" stroke="currentColor" stroke-width="1.2"/>
+              <circle class="seal__ring seal__ring--inner" cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-width="0.6"/>
+              <text class="seal__top" x="60" y="38" text-anchor="middle" font-size="6.5" letter-spacing="2.2" fill="currentColor">RF-DETR · LARGE</text>
+              <text class="seal__big" x="60" y="72" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">.5397</text>
+              <text class="seal__bot" x="60" y="88" text-anchor="middle" font-size="5.5" letter-spacing="1.8" fill="currentColor">mAP&nbsp;@.5:.95</text>
+              <text class="seal__sig" x="60" y="100" text-anchor="middle" font-size="4.5" letter-spacing="0.6" fill="currentColor" font-style="italic">v11a · EMA · R30</text>
+            </svg>
+          </div>
+
+          <!-- Queue — micro film-strip in its OWN row at the bottom of
+               the stage (inside .stage__loaded, so the flex column
+               reserves real space for it and it never overlaps the
+               zoom bar or seal). Only shown when there's more than
+               one specimen. -->
+          <div class="queue" data-queue aria-label="Specimens">
+            <span class="queue__label">Plate ·</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right margin: marginalia. Each detection gets a numbered note,
+           like a curator's annotation. This is where the data lives now
+           that the panel is gone. -->
+      <aside class="margin" aria-label="Marginalia">
+        <div class="margin__head">
+          <span class="margin__eyebrow">Findings</span>
+          <span class="margin__count" data-margin-count>0</span>
+        </div>
+        <ol class="margin__list" data-margin-list>
+          <li class="margin__empty">
+            <span class="margin__empty-line-1">No findings yet.</span>
+            <span class="margin__empty-line-2">The plate will fill on first inference.</span>
+          </li>
+        </ol>
+      </aside>
+
+      <!-- Bottom-left: throughline. Tiny. -->
+      <footer class="colophon" data-colophon>
+        <span data-colophon-line>—</span>
+      </footer>
+    </article>
+  </main>
+
+  <script src="{{ url_for('static', filename='vendor/socket.io.min.js') }}"
+          integrity="sha384-2huaZvOR9iDzHqslqwpR87isEmrfxqyWOF7hr7BY6KG0+hVKLoEXMPUJw3ynWuhO"
+          crossorigin="anonymous"></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

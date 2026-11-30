@@ -1,0 +1,21 @@
+# Pinned for reproducibility. The .pth checkpoint was trained against this stack.
+# Bump only after re-validating model output (rfdetr 1.8.x -> 2.x has broken the
+# predict() return shape and class head reload in past releases).
+rfdetr==1.8.3
+torch==2.11.0
+torchvision==0.26.0
+supervision==0.29.1
+Pillow==12.2.0
+pycocotools==2.0.7
+tqdm==4.68.3
+numpy>=2.0
+opencv-python>=4.10.0
+
+# WebAPP (Flask + SocketIO demo front-end). eventlet is the async_mode
+# the demo picks (real-time progress streaming); it's only needed when
+# the WebAPP is launched, not for the CLI infer/eval paths.
+Flask==3.0.3
+Flask-SocketIO==5.3.7
+eventlet==0.36.1
+python-socketio==5.11.3
+python-engineio==4.10.1

@@ -1,0 +1,24 @@
+{
+  "model": "RF-DETR-Large",
+  "num_classes": 9,
+  "input_resolution": 640,
+  "classes": ["SH", "SP", "SC", "OP", "MB", "HB", "CS", "CFO", "BMFO"],
+  "class_descriptions": {
+    "SH": "solder hole",
+    "SP": "spurious copper",
+    "SC": "short circuit",
+    "OP": "open circuit",
+    "MB": "mouse bite",
+    "HB": "hole breakout",
+    "CS": "copper splash",
+    "CFO": "conducting filament",
+    "BMFO": "burnt mark / fake open"
+  },
+  "sota_metrics": {
+    "mAP@0.5:0.95_EMA": 0.5411,
+    "mAP@0.5": 0.8478,
+    "mAP@0.75": 0.5353,
+    "vs_yolo26x_baseline": "+0.0515 absolute / +10.5% relative"
+  },
+  "recommended_conf_threshold": 0.3
+}

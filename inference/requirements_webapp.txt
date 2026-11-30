@@ -1,0 +1,4 @@
+# PCB Detect 推論 WebAPP 依賴(訓練/推論核心依賴見倉庫根 requirements.txt)
+-r ../infer/requirements.txt
+flask>=3.0
+pillow>=10.0

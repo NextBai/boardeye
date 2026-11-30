@@ -1,0 +1,78 @@
+{
+  "images": [
+    {
+      "id": 1,
+      "file_name": "0431246.jpg",
+      "width": 226,
+      "height": 226
+    }
+  ],
+  "categories": [
+    {
+      "id": 1,
+      "name": "SH"
+    },
+    {
+      "id": 2,
+      "name": "SP"
+    },
+    {
+      "id": 3,
+      "name": "SC"
+    },
+    {
+      "id": 4,
+      "name": "OP"
+    },
+    {
+      "id": 5,
+      "name": "MB"
+    },
+    {
+      "id": 6,
+      "name": "HB"
+    },
+    {
+      "id": 7,
+      "name": "CS"
+    },
+    {
+      "id": 8,
+      "name": "CFO"
+    },
+    {
+      "id": 9,
+      "name": "BMFO"
+    }
+  ],
+  "annotations": [
+    {
+      "id": 1,
+      "image_id": 1,
+      "category_id": 5,
+      "bbox": [
+        96.69,
+        109.06,
+        22.19,
+        22.06
+      ],
+      "area": 489.51,
+      "iscrowd": 0,
+      "score": 0.8193
+    },
+    {
+      "id": 2,
+      "image_id": 1,
+      "category_id": 5,
+      "bbox": [
+        164.88,
+        2.44,
+        23.12,
+        24.11
+      ],
+      "area": 557.42,
+      "iscrowd": 0,
+      "score": 0.748
+    }
+  ]
+}

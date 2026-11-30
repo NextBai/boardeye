@@ -1,0 +1,99 @@
+"""Smoke tests for PCB Detect — no torch dependency.
+
+Validates:
+  1. class_names.json has exactly 9 PCB defect classes
+  2. eval_rfdetr_pth.py exposes argparse with expected arguments
+  3. infer.py exposes argparse with expected arguments
+"""
+import ast
+import json
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parent.parent
+
+
+def test_class_names_count():
+    """class_names.json must list exactly 9 PCB defect classes."""
+    cfg_path = PROJECT / "infer" / "class_names.json"
+    assert cfg_path.exists(), f"Missing {cfg_path}"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    classes = cfg.get("classes", [])
+    assert len(classes) == 9, f"Expected 9 classes, got {len(classes)}: {classes}"
+    expected = ["SH", "SP", "SC", "OP", "MB", "HB", "CS", "CFO", "BMFO"]
+    assert classes == expected, f"Class order mismatch: {classes}"
+
+
+def test_class_names_descriptions():
+    """class_names.json must include descriptions for all 9 classes."""
+    cfg_path = PROJECT / "infer" / "class_names.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    descs = cfg.get("class_descriptions", {})
+    for cls in cfg["classes"]:
+        assert cls in descs, f"Missing description for class '{cls}'"
+
+
+def test_eval_rfdetr_pth_has_argparse():
+    """eval_rfdetr_pth.py must define argparse with add_argument calls."""
+    src = (PROJECT / "src" / "evaluation" / "eval_rfdetr_pth.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    has_add_argument = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Attribute) and func.attr == "add_argument":
+                has_add_argument = True
+                break
+            if isinstance(func, ast.Name) and func.id == "add_argument":
+                has_add_argument = True
+                break
+    assert has_add_argument, "eval_rfdetr_pth.py must use argparse.add_argument"
+
+
+def test_infer_has_argparse():
+    """infer/infer.py must define argparse with add_argument calls."""
+    src = (PROJECT / "infer" / "infer.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    has_add_argument = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            func = node.func
+            if isinstance(func, ast.Attribute) and func.attr == "add_argument":
+                has_add_argument = True
+                break
+    assert has_add_argument, "infer/infer.py must use argparse.add_argument"
+
+
+def test_train_rfdetr_has_cli_flags():
+    """train_rfdetr.py must expose --epochs, --batch, --lr, --resume."""
+    src = (PROJECT / "src" / "training" / "train_rfdetr.py").read_text(encoding="utf-8")
+    for flag in ["--epochs", "--batch", "--lr", "--resume"]:
+        assert flag in src, f"train_rfdetr.py missing {flag}"
+
+
+def test_train_py_has_cli_flags():
+    """train.py must expose --epochs, --batch, --lr."""
+    src = (PROJECT / "src" / "training" / "train.py").read_text(encoding="utf-8")
+    for flag in ["--epochs", "--batch", "--lr"]:
+        assert flag in src, f"train.py missing {flag}"
+
+
+def test_all_python_files_parse():
+    """Every .py file in the project must be syntactically valid."""
+    for p in PROJECT.rglob("*.py"):
+        if "__pycache__" in str(p) or ".git" in str(p):
+            continue
+        try:
+            ast.parse(p.read_text(encoding="utf-8"))
+        except SyntaxError as e:
+            raise AssertionError(f"Syntax error in {p}: {e}")
+
+
+if __name__ == "__main__":
+    test_class_names_count()
+    test_class_names_descriptions()
+    test_eval_rfdetr_pth_has_argparse()
+    test_infer_has_argparse()
+    test_train_rfdetr_has_cli_flags()
+    test_train_py_has_cli_flags()
+    test_all_python_files_parse()
+    print("ALL TESTS PASSED")

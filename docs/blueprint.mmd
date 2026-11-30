@@ -1,0 +1,113 @@
+%%{init: {'theme':'base'}}%%
+flowchart TD
+  %% ===== PCB Defect Detection — Blueprint v2 (2026-07-26) =====
+  %% Strategic pivot: mAP → Recall-FP curve (PR curve)
+  %%   mAP 0.4896 已交付但生產團隊需要 conf 校準工具與高 recall 工作點
+  %%   漏檢率必須小 — recall 為第一優先 metric
+  %% Confirmed dead: P2+768, NWD/WIoU/MPDIoU/SupCon, SAHI, distillation
+  %% Active: P0 conf 校準 → P1 VFL 驗證 → P1.5 VFL 短訓 → P2 教師定案
+
+  subgraph DATA["Data Layer"]
+    A[("DsPCBSD+/<br/>9 cls, 226x226<br/>read-only")]
+    AUG["augment.py<br/>1.11x balanced"]
+    AOUT[("DsPCBSD+_aug/<br/>val=orig-only")]
+    A --> AUG --> AOUT
+  end
+
+  subgraph BASELINE["Baseline (DELIVERED)"]
+    B1["yolo26x.yaml<br/>P3/P4/P5 heads"]
+    B2["train.py --phase baseline<br/>imgsz=640, 100ep"]
+    B3[("yolo26x_baseline/best.pt<br/>mAP50-95 = 0.4896")]
+    B1 --> B2 --> B3
+  end
+
+  subgraph P0["P0: conf 校準 + PR 評估工具 (NOW)"]
+    P0A["scripts/eval_recall_fp.py<br/>conf 0.01-0.9 全域掃描"]
+    P0B["per_class_pr_curve.csv"]
+    P0C["recall_fp_curve.csv"]
+    P0D["高 recall 工作點 (miss<5%)"]
+    P0A --> P0B
+    P0A --> P0C
+    P0A --> P0D
+  end
+
+  subgraph LEAK["P0.5: 資料洩漏量化 (PARALLEL)"]
+    L1["CLIP/DINO embedding<br/>aug train vs orig val"]
+    L2["cosine similarity 分佈"]
+    L3{"top-1 sim>0.98<br/>佔比 < 5%?"}
+    L1 --> L2 --> L3
+    L3 -->|yes| L4["無顯著洩漏<br/>mAP 0.49 為架構瓶頸"]
+    L3 -->|no| L5["洩漏風險高<br/>需 cross-dataset 驗證"]
+  end
+
+  subgraph VFL_TRACE["P1.0: VFL × YOLO26 NMS-free 相容性驗證"]
+    V1["trace ultralytics 8.4.104<br/>E2ELoss + VarifocalLoss"]
+    V2["one-to-one assignment<br/>下 VFL 數學式是否成立"]
+    V3{"相容?"}
+    V1 --> V2 --> V3
+    V3 -->|yes| V4["10ep VFL 短訓"]
+    V3 -->|no| V5["改調整 cls/obj loss 權重<br/>或 label smoothing"]
+  end
+
+  subgraph P1["P1: VFL 10ep 短驗證 (CONDITIONAL)"]
+    P1A["替換 cls/obj loss 為 VFL<br/>alpha=0.75, gamma=2.0"]
+    P1B{"recall 提升?<br/>FP 可接受?"}
+    P1C["100ep 全量 VFL 重訓"]
+    P1D["改用 P1.5 方案"]
+    P1A --> P1B
+    P1B -->|yes| P1C
+    P1B -->|no| P1D
+  end
+
+  subgraph TEACHER["P2: 教師定案"]
+    T1["新 metric 評估<br/>PR 曲線 + 工作點"]
+    T2[("最終教師 best.pt<br/>(Recall-optimized)")]
+    T1 --> T2
+  end
+
+  subgraph DELIVERY["Delivery (REDEFINED)"]
+    D1["eval_perclass.py (mAP 報告)"]
+    D2["eval_recall_fp.py (PR 曲線)"]
+    D3["compare_runs.py (對照)"]
+    D4[("交付：教師 + PR 工作點<br/>+ 漏檢率/FP 表 + 風險")]
+    D1 --> D4
+    D2 --> D4
+    D3 --> D4
+  end
+
+  %% Flow
+  AOUT --> B2
+  B3 --> P0A
+  B3 --> L1
+  P0D --> TEACHER
+  L4 --> TEACHER
+  L5 --> TEACHER
+  P1C --> TEACHER
+  P1D --> TEACHER
+  V3 -->|no| P1D
+  T2 --> DELIVERY
+
+  %% ===== Tech selection (verified 2026-07-26) =====
+  %% Conf threshold 校準: 業界標準 (Ultralytics docs + StackOverflow consensus)
+  %% VFL: VarifocalNet (CVPR 2021) 解決 ranking, 但 NMS-free 架構需 trace
+  %% CLIP/DINO embedding: 量化洩漏比歸因更可靠
+  %% 封存: P2+768, NWD family, SupCon, SAHI, distillation (Neck mismatch)
+  %%
+  %% ===== Data flow =====
+  %% DsPCBSD+ (read-only) → augment.py → DsPCBSD+_aug/ → train.py → best.pt
+  %% best.pt → eval_recall_fp.py → PR 曲線 + conf 工作點 → 交付
+  %%
+  %% ===== Risks =====
+  %% R1 VFL × E2ELoss: 可能不相容 (one-to-one assignment 下 VFL 數學需重推)
+  %%   Mitigation: 先 trace 源碼再決定, 失敗就改 label smoothing
+  %% R2 洩漏無法排除: 若無第二 PCB 資料集, 僅能做 embedding 間接驗證
+  %%   Mitigation: 接受「mAP 0.49 為架構瓶頸」假設, 改以新 metric 推進
+  %% R3 教師重訓時間: VFL 100ep ≈ 12hr, 需保留 GPU
+  %% R4 漏檢率 5% 閾值: 需與生產團隊確認, 5% 是暫定
+  %%
+  %% ===== Phasing =====
+  %% NOW: P0 (eval tool) + P0.5 (leakage check) + P1.0 (VFL trace) 並行
+  %% → P1.1: VFL 10ep 短訓 (若 trace 通過)
+  %% → P1.2: VFL 100ep 全量 (若短訓有提升)
+  %% → P2: 教師定案 + 新 metric 評估
+  %% → Delivery: 雙 metric 報告 (mAP + PR/Recall-FP)
