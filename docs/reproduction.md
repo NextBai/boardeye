@@ -12,7 +12,7 @@
 | CUDA | 容器基底 `nvidia/cuda:12.8.0-runtime-ubuntu24.04` | `Dockerfile` |
 | 訓練端依賴 | `rfdetr>=1.8.0`、`torch>=2.6.0`、`ultralytics>=8.3.0`、`pycocotools>=2.0.7` 等 | `requirements.txt` |
 | 推論端依賴 | **釘死** `rfdetr==1.8.3`、`torch==2.11.0`、`torchvision==0.26.0`、`supervision==0.29.1`、`Pillow==12.2.0`、`pycocotools==2.0.7`、`tqdm==4.68.3`（完整清單以該檔為準） | `inference/infer/requirements.txt`（附註：rfdetr 1.8.x → 2.x 曾破壞 `predict()` 回傳形狀與類別頭重載） |
-| WebAPP 依賴 | 同一份 `inference/infer/requirements.txt` 的 WebAPP 區塊釘死 Flask 3.0.3、SocketIO 前端 5.3.7、`eventlet==0.36.1`、`python-socketio==5.11.3`、`python-engineio==4.10.1`（套件全名請直接看該檔）。另有 `inference/requirements_webapp.txt`，內容只有 `-r ../infer/requirements.txt`、`flask>=3.0`、`pillow>=10.0` 三行，屬寬鬆版 | `inference/infer/requirements.txt`、`inference/requirements_webapp.txt` |
+| WebAPP 依賴 | 同一份 `inference/infer/requirements.txt` 的 WebAPP 區塊釘死 Flask 3.0.3、SocketIO 前端 5.3.7、`eventlet==0.36.1`、`python-socketio==5.11.3`、`python-engineio==4.10.1`（套件全名請直接看該檔）。另有 `inference/requirements_webapp.txt`，內容為 `-r ../infer/requirements.txt`、`flask>=3.0`、`flask-socketio>=5.3`、`pillow>=10.0`、`eventlet>=0.36`，屬寬鬆版。注意 `-r` 指的是倉根 `infer/requirements.txt`，該檔不含 eventlet，所以即時串流的伺服器要靠本檔這一條；缺它時 `webapp/app.py` 退回 threading 長輪詢 | `inference/infer/requirements.txt`、`inference/requirements_webapp.txt` |
 
 ```bash
 git clone https://github.com/NextBai/pcb-defect-detection.git
@@ -25,7 +25,7 @@ pip install -r requirements.txt
 
 ```bash
 pytest                    # 訓練端：7 passed
-cd inference && pytest    # 推論端：8 passed（test_webapp.py 未裝 flask 時由 conftest.py 跳過）
+cd inference && pytest    # 推論端：未裝 flask／flask-socketio 時 8 passed（test_webapp.py 由 conftest.py 整檔跳過）；CI 兩者都裝 → 13 passed
 cd .. && python -m compileall -q .   # exit 0 = 全部 .py 語法可編譯
 ```
 
@@ -274,8 +274,8 @@ docker run --rm --gpus all -p 5000:5000 -e WEBAPP_WEIGHTS=/app/infer/checkpoint_
 |---|---|
 | `tests/test_smoke.py`（倉根） | **7 項** torch-free 結構測試：類別清單與順序、說明齊全、`src/evaluation/eval_rfdetr_pth.py` 與 `infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、全部 `.py` 可通過 `ast.parse` |
 | `inference/tests/test_smoke.py` | **8 項**：`class_names.json` 為 9 類、`config_webapp.py` 常數齊全、`eval_val.py`／`eval_ci.py` 有 `--val-dir`、`infer.py` 有 `--nms-iou`、類別不可寫死（需讀 `class_names.json`）、**.py 內無硬編碼本機使用者目錄**、全檔語法檢查 |
-| `inference/tests/test_webapp.py` | **5 項**：`/health` 503→200、`/upload` 400／空檔 400、限流 429；以 `unittest.mock` 假裝 pipeline，**未裝 flask 時由 `inference/tests/conftest.py` 的 `collect_ignore_glob` 整檔排除**（因此推論端實測為 8 passed，而非 13） |
-| `.github/workflows/ci.yml` | job `core`：只裝 `pytest`，跑 `python -m compileall -q .` + 倉根 `pytest`（不裝 torch）。job `inference`：裝 CPU 版 torch 與 `pytest numpy pillow flask` 後，在 `inference/` 目錄跑 `pytest` |
+| `inference/tests/test_webapp.py` | **5 項**：`/health` 503→200、`/upload` 400／空檔 400、限流 429；以 `unittest.mock` 假裝 pipeline，**未裝 flask 或 flask_socketio 時由 `inference/tests/conftest.py` 的 `collect_ignore_glob` 整檔排除**（本機未裝兩者時實測 8 passed；CI 的 inference job 兩者都裝，因此該處為 13 passed） |
+| `.github/workflows/ci.yml` | job `core`：只裝 `pytest`，跑 `python -m compileall -q .` + 倉根 `pytest`（不裝 torch）。job `inference`：裝 CPU 版 torch 與 `pytest numpy pillow requests flask flask-socketio` 後，在 `inference/` 目錄跑 `pytest`（含 `test_webapp.py` 5 項，走 threading 退回模式） |
 
 實測基準（綁定 Python 3.12.10、在不含資料與權重的公開發布樹上）：倉根 `pytest` → **7 passed**；`cd inference && pytest` → **8 passed**。兩個 smoke suite 都只做檔案層檢查（讀 JSON、讀原始檔字串、`ast.parse`），**不會 import 任何模型程式**，這是它們能在無 torch 環境通過的原因；真正的推論與評估路徑只有在你裝好 `inference/infer/requirements.txt` 並放入權重之後才會被觸及。
 

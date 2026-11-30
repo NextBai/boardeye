@@ -95,7 +95,7 @@ huggingface-cli download LawrenceBai/rfdetr-l-pcb-defect checkpoint_best_ema.pth
 cd inference
 python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/images/ --conf 0.3 --device cpu --dtype fp32 --output predictions.json --annotated-dir annotated
 python -m webapp.app          # 本機展示工作台 → http://127.0.0.1:5000（只綁定 loopback）
-pytest                        # 推論端：8 passed（未裝 flask 時 test_webapp.py 整檔跳過）
+pytest                        # 推論端：本機 8 passed（未裝 flask／flask-socketio 時 test_webapp.py 整檔跳過）；CI 兩者齊備 → 13 passed
 cd .. && pytest               # 訓練端：7 passed（torch-free）
 ```
 
@@ -108,7 +108,7 @@ cd .. && pytest               # 訓練端：7 passed（torch-free）
 | 位置 | 指令 | 實測結果 | 涵蓋範圍 |
 |---|---|---|---|
 | 倉根（訓練端） | `pytest` | **7 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse` |
-| `inference/`（推論端） | `cd inference && pytest` | **8 passed** | `inference/tests/test_smoke.py` 8 項（含「無硬編碼本機使用者目錄」檢查）；`test_webapp.py` 另有 5 項，未裝 flask 時整檔跳過 |
+| `inference/`（推論端） | `cd inference && pytest` | **8 passed**（本機）／**13 passed**（CI） | `inference/tests/test_smoke.py` 8 項（含「無硬編碼本機使用者目錄」檢查）；`test_webapp.py` 另有 5 項，`flask` 或 `flask_socketio` 缺一即整檔跳過 |
 | 全域 | `python -m compileall -q .` | **exit 0** | 所有 Python 檔案可編譯 |
 
 兩條 GitHub Actions job（定義於 `.github/workflows/ci.yml`）：

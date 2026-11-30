@@ -3,3 +3,6 @@
 flask>=3.0
 flask-socketio>=5.3
 pillow>=10.0
+# 即時進度串流的設計伺服器（`async_mode`）。未安裝時 `webapp/app.py` 自動退回
+# threading 模式（HTTP 長輪詢），功能不變但失去 WebSocket 串流；CI 走的就是這條退回路徑。
+eventlet>=0.36

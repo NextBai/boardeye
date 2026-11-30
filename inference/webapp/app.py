@@ -23,10 +23,15 @@ route, no on-disk copy. The whole pipeline is memory + temp.
 Why eventlet: the demo is realtime -- a model takes 1-30s per image and
 we want to stream progress. Eventlet's monkey-patching gives us non-blocking
 sleeps inside the inference generator so SocketIO can still push updates.
+
+Transport is resolved at import time (`_pick_async_mode`): eventlet when it is
+installed, otherwise Flask-SocketIO's threading mode, where progress arrives over
+HTTP long-polling instead of a WebSocket. Nothing in the event contract changes.
 """
 from __future__ import annotations
 
 import base64
+import importlib.util
 import logging
 import os
 import sys
@@ -137,7 +142,34 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH  # 16 MB
 # --- SocketIO ---
 _silence_upstream_noise()
 _cors = CORS_ALLOWED_ORIGINS if CORS_ALLOWED_ORIGINS else None
-socketio = SocketIO(app, async_mode="eventlet", cors_allowed_origins=_cors, logger=False, engineio_logger=False)
+
+
+def _pick_async_mode() -> str:
+    """Choose the SocketIO transport from what is actually installed.
+
+    The demo is designed around eventlet (see module docstring) and the pinned
+    stack in ``inference/infer/requirements.txt`` installs it. Hard-coding
+    ``async_mode="eventlet"`` anyway was a real defect: ``requirements_webapp.txt``
+    and a bare CI runner do not pull eventlet, and python-engineio then raises
+    ``ValueError: Invalid async_mode specified`` *at import time*, which makes the
+    whole module untestable outside the author's machine. Selecting the best
+    available server keeps the intended transport when eventlet is present and
+    degrades to HTTP long-polling when it is not.
+    """
+    for mode in ("eventlet", "gevent", "threading"):
+        if importlib.util.find_spec(mode) is not None:
+            return mode
+    return "threading"
+
+
+_ASYNC_MODE = _pick_async_mode()
+if _ASYNC_MODE != "eventlet":
+    LOG.info(
+        "SocketIO async_mode=%s -- eventlet is not installed, so progress events fall back to "
+        "HTTP long-polling. Install eventlet (pinned stack) for the intended streaming transport.",
+        _ASYNC_MODE,
+    )
+socketio = SocketIO(app, async_mode=_ASYNC_MODE, cors_allowed_origins=_cors, logger=False, engineio_logger=False)
 
 # --- Pipeline (lazy / eager) ---
 WEIGHTS = os.environ.get(

@@ -96,7 +96,7 @@ cd inference
 python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/images --conf 0.3 \
     --output predictions.json --annotated-dir annotated   # --input also accepts a list of files
 python -m webapp.app          # local demo workbench -> http://127.0.0.1:5000
-pytest                        # inference suite: 8 passed (test_webapp.py skipped when flask is absent)
+pytest                        # inference suite: 8 passed locally (test_webapp.py is skipped when flask / flask-socketio are absent); CI installs both and runs 13
 cd .. && pytest               # core suite: 7 passed (torch-free)
 ```
 
@@ -109,7 +109,7 @@ Measured on Python 3.12.10, on a **published tree that contains neither the data
 | Location | Command | Measured result | Coverage |
 |---|---|---|---|
 | repo root (training side) | `pytest` | **7 passed** | `tests/test_smoke.py`: nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse` |
-| `inference/` | `cd inference && pytest` | **8 passed** | 8 checks in `inference/tests/test_smoke.py` (including "no hard-coded local user directory"); `test_webapp.py` adds 5 more, whole file skipped when flask is absent |
+| `inference/` | `cd inference && pytest` | **8 passed** locally, **13** in CI | 8 checks in `inference/tests/test_smoke.py` (including "no hard-coded local user directory"); `test_webapp.py` adds 5 more, whole-file skipped only when flask or flask_socketio is missing |
 | whole tree | `python -m compileall -q .` | **exit 0** | every Python file compiles |
 
 The two GitHub Actions jobs (defined in `.github/workflows/ci.yml`):
@@ -117,9 +117,9 @@ The two GitHub Actions jobs (defined in `.github/workflows/ci.yml`):
 | Job | Name | Dependencies | Contents |
 |---|---|---|---|
 | `core` | core tests (torch-free) | `pytest` only | `compileall` → root `pytest` |
-| `inference` | inference tests (CPU) | CPU torch, numpy, pillow, flask | `cd inference && pytest` |
+| `inference` | inference tests (CPU) | CPU torch, numpy, pillow, requests, flask, flask-socketio | `cd inference && pytest` (including the 5 `test_webapp.py` checks) |
 
-**Skip conditions**: `inference/tests/conftest.py` drops `test_webapp.py` entirely via `collect_ignore_glob` when flask cannot be imported. Consequently, tests that touch a real model forward pass only run in environments that have **both torch and the weights**; on this published tree (no data, no weights) some inference tests are never reached, and the pass counts above are everything that can execute there.
+**Skip conditions**: `inference/tests/conftest.py` drops `test_webapp.py` entirely via `collect_ignore_glob` when either flask or flask_socketio cannot be imported; the CI inference job installs both, so those 5 checks really execute there. `webapp/app.py` resolves its SocketIO transport at import time (`_pick_async_mode`), so it imports and serves fine without eventlet — progress events then fall back to HTTP long-polling instead of a WebSocket. Consequently, tests that touch a real model forward pass only run in environments that have **both torch and the weights**; on this published tree (no data, no weights) some inference tests are never reached, and the pass counts above are everything that can execute there.
 
 ## 7. Data Licensing
 
