@@ -11,8 +11,8 @@
 | GPU | 訓練：≥16 GB VRAM（RF-DETR-Large @ 640、batch 4）；推論：CPU 可跑（慢） | 作者訓練紀錄的實際佔用屬 C 級；`--batch`／`--grad-accum` 可自行下調 |
 | CUDA | 容器基底 `nvidia/cuda:12.8.0-runtime-ubuntu24.04` | `Dockerfile` |
 | 訓練端依賴 | `rfdetr>=1.8.0`、`torch>=2.6.0`、`ultralytics>=8.3.0`、`pycocotools>=2.0.7` 等 | `requirements.txt` |
-| 推論端依賴 | **釘死** `rfdetr==1.8.3`、`torch==2.11.0`、`torchvision==0.26.0`、`supervision==0.29.1`、`pycocotools==2.0.7` | `inference/infer/requirements.txt`（附註：rfdetr 1.8.x → 2.x 曾破壞 `predict()` 回傳形狀與類別頭重載） |
-| WebAPP 依賴 | `Flask==3.0.3`、`Flask-SocketIO==5.3.7`、`eventlet==0.36.1`（同上檔案；或 `inference/requirements_webapp.txt`，其 `-r ../infer/requirements.txt` 指向倉根 `infer/requirements.txt`） | `inference/requirements_webapp.txt` |
+| 推論端依賴 | **釘死** `rfdetr==1.8.3`、`torch==2.11.0`、`torchvision==0.26.0`、`supervision==0.29.1`、`Pillow==12.2.0`、`pycocotools==2.0.7`、`tqdm==4.68.3`（完整清單以該檔為準） | `inference/infer/requirements.txt`（附註：rfdetr 1.8.x → 2.x 曾破壞 `predict()` 回傳形狀與類別頭重載） |
+| WebAPP 依賴 | 同一份 `inference/infer/requirements.txt` 的 WebAPP 區塊釘死 Flask 3.0.3、SocketIO 前端 5.3.7、`eventlet==0.36.1`、`python-socketio==5.11.3`、`python-engineio==4.10.1`（套件全名請直接看該檔）。另有 `inference/requirements_webapp.txt`，內容只有 `-r ../infer/requirements.txt`、`flask>=3.0`、`pillow>=10.0` 三行，屬寬鬆版 | `inference/infer/requirements.txt`、`inference/requirements_webapp.txt` |
 
 ```bash
 git clone https://github.com/NextBai/pcb-defect-detection.git
@@ -135,7 +135,7 @@ python src/training/train.py --phase baseline --epochs 100 --batch 16 --lr 1e-3 
 python src/training/train.py --phase nwdiou --name yolo26x_nwdiou
 python src/training/train.py --phase supcon_wiou --lambda-supcon 0.1
 
-# D-FINE-S（需另装 D-FINE 倉）／DINOv3 LTDETR（需另装 lightly-train）
+# D-FINE-S（需另裝 D-FINE 倉）／DINOv3 LTDETR（需另裝 lightly-train）
 python src/training/train_dfine.py --epochs 100 --batch 16 --accum 4
 PCB_DS_DIR=DsPCBSD+/Data_YOLO python src/training/train_dinov3_pcb.py
 ```
@@ -213,7 +213,7 @@ huggingface-cli download LawrenceBai/rfdetr-l-pcb-defect checkpoint_best_ema.pth
 | 項目 | 值 |
 |---|---|
 | 檔名 | `checkpoint_best_ema.pth` |
-| 來源 run | `rfdetr_l_640_v11a_lrl`，epoch 9 的 EMA 副本（`docs/results.md` 4.1 標★那列） |
+| 來源 run | `rfdetr_l_640_v11a_lrl`，epoch 9 的 EMA 副本（`docs/results.md` 4.1 表中該列以「← 本倉釋出的 checkpoint」標出） |
 | 大小 | 134,267,779 bytes（128.05 MiB） |
 | SHA-256 | `481c2ec0add64510a4e84b0f02efaf4273b00efcb8aa531ecaaa9f61094385b5` |
 

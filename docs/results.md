@@ -158,7 +158,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 本倉**不再**把「+0.0515 / +10.5%」當作展示主軸，理由有三，且第一條有倉內證據：
 
 1. `inference/infer/class_names.json` 的 `vs_yolo26x_baseline` 欄位本身就寫著：該對照「未留存」，因為 YOLO26x 並非可驗證的公開發表模型。
-2. 對應的 `results/detect/**/results.csv` 未隨倉發布（`.gitignore` 排除 `results/`、`runs/`），因此 0.4896 在本倉屬 **C 級**數字。
+2. 對應的 `runs/detect/**/results.csv`（以及舊目錄名 `results/detect/**`）未隨倉發布（`.gitignore` 同時排除 `runs/` 與 `results/`），因此 0.4896 在本倉屬 **C 級**數字。
 3. 上游論文已提供兩位公開可查的基準（Co-DETR 0.492、YOLOv6-L6 0.514，同 val split），引用它們比引用一個無法查證的內部數字更負責任 → 見 `docs/dataset-sources.md` 第 1 節。
 
 因此 README 的成果敘述以**絕對值 + 逐類結構 + 誤檢漏檢傾向**為主，把「打敗內部基準」降為背景說明。

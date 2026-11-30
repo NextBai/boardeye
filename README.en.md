@@ -9,7 +9,7 @@
 
 ## 1. Abstract
 
-Visual inspection of PCB production lines still leans on human judgement or on detectors that need a post-hoc NMS stage, and on 226 × 226 industrial frames defects are frequently smaller than 20 pixels while class frequencies differ by 4.9× — which makes recall and localisation hard to hold at the same time. This repository fine-tunes **RF-DETR-Large** (DINOv2 ViT-L backbone + LW-DETR encoder–decoder, end-to-end and NMS-free) on the public **DsPCBSD+** dataset through a three-stage relay (v8 → v9 → v11a, ten logged epochs; source: `docs/results.md` §4.1), reaching **mAP@0.5:0.95 = 0.5397 and mAP@0.5 = 0.8677** measured with pycocotools on **2,051 validation images / 4,092 GT boxes** (source: `inference/infer/class_names.json`), and publishes the archived alternative paths together with the ceiling judgement, so the reader sees the whole decision process rather than only the best single number.
+Visual inspection of PCB production lines still leans on human judgement or on detectors that need a post-hoc NMS stage, and on 226 × 226 industrial frames defects are frequently smaller than 20 pixels while the nine classes are badly unbalanced — the validation split carries between 169 and 929 GT boxes per class, a 5.5× spread (source: `docs/results.md` §2) — which makes recall and localisation hard to hold at the same time. This repository fine-tunes **RF-DETR-Large** (DINOv2 ViT-L backbone + LW-DETR encoder–decoder, end-to-end and NMS-free) on the public **DsPCBSD+** dataset through a three-stage relay (v8 → v9 → v11a, ten logged epochs; source: `docs/results.md` §4.1), reaching **mAP@0.5:0.95 = 0.5397 and mAP@0.5 = 0.8677** measured with pycocotools on **2,051 validation images / 4,092 GT boxes** (source: `inference/infer/class_names.json`), and publishes the archived alternative paths together with the ceiling judgement, so the reader sees the whole decision process rather than only the best single number.
 
 ## 2. Key Results
 
@@ -17,7 +17,7 @@ Visual inspection of PCB production lines still leans on human judgement or on d
 - **Quantifies the small-defect penalty**: AP_small = 0.4563, AP_medium = 0.6012, AP_large = 0.7386, a 0.2823 gap that measures exactly what "226 × 226, sub-20 px defects" costs (source: `inference/infer/class_names.json`).
 - **Establishes inference determinism**: re-evaluation across seeds 0/1/2 with `cudnn.deterministic=True` yields std = 0 and a 95 % CI collapsing to 0 (t critical value 4.303), so the released weights plus inference path are reproducible rather than a lucky single run (source: `inference/infer/class_names.json` → `multi_seed`, `inference/infer/eval_ci.py`).
 - **Measures the miss-vs-false-alarm tendency**: on a 500-image validation subset at conf = 0.3 the deployment-oriented evaluation records 245 missed defects against 103 false positives (FN:FP ≈ 2.38:1), with overall Recall 0.757 / Precision 0.881 / F1 0.814 — the model is currently **miss-dominant**, consistent with the low AP_small (author-recorded, not independently re-reviewed; source: `infer/eval_500.py`, aggregated in `docs/results.md` §3.1).
-- **Publishes the failure catalogue**: implementations of all twelve archived paths (SAHI, WBF, 5-fold ensemble, NWD/WIoU/MPDIoU/SupCon/VFL custom losses, D-FINE-S, DINOv3 LTDETR, distillation, embedding-leakage probing) remain in the repository together with their results and archival reasons (source: `docs/results.md` §4.3, corresponding scripts under `src/`).
+- **Publishes the failure catalogue**: implementations of every archived path (SAHI, WBF, 5-fold ensemble, NWD/WIoU/MPDIoU/SupCon/VFL custom losses, 768-resolution P2 head, D-FINE-S, DINOv3 LTDETR, distillation, embedding-leakage probing) remain in the repository together with their preliminary results and archival reasons. Eleven of them are tabled in `docs/results.md` §4.3 and thirteen are listed in `docs/notes/02-archived-directions.md`; the difference is the two early RF-DETR probes (RF-DETR-S at epoch 0, RF-DETR-L at epoch 1) that were stopped before convergence and appear only in the notes.
 
 ## 3. Architecture
 
@@ -48,7 +48,7 @@ Three design decisions worth knowing up front (details in [`docs/architecture.md
 
 ## 4. Results
 
-Evaluation protocol: DsPCBSD+ **validation split**, **2,051 images / 4,092 GT boxes**, pycocotools `COCOeval`, IoU 0.50:0.95 (step 0.05), 9 classes, `maxDets=100`, detection threshold `--conf 0.001`. Source: `inference/infer/class_names.json`.
+Evaluation protocol: DsPCBSD+ **validation split**, **2,051 images / 4,092 GT boxes**, pycocotools `COCOeval`, IoU 0.50:0.95 (step 0.05), 9 classes, `maxDets=100`, detection threshold `--conf 0.001`. Source: `inference/infer/class_names.json` (the totals and every AP/AR figure); the per-class **GT support column** is tabled in `docs/results.md` §2, where it is graded author-recorded because the validation annotation file itself is not shipped — `eval_val.py` prints those counts after you download the data.
 
 | Class code | Defect (per `class_descriptions` in this repo) | GT boxes in val | AP@0.5:0.95 | AP@0.5 |
 |---|---|---:|---:|---:|
@@ -93,7 +93,8 @@ huggingface-cli download LawrenceBai/rfdetr-l-pcb-defect checkpoint_best_ema.pth
 
 ```bash
 cd inference
-python -m infer.infer --source path/to/images --weights infer/checkpoint_best_ema.pth --conf 0.3 --output runs/infer
+python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/images --conf 0.3 \
+    --output predictions.json --annotated-dir annotated   # --input also accepts a list of files
 python -m webapp.app          # local demo workbench -> http://127.0.0.1:5000
 pytest                        # inference suite: 8 passed (test_webapp.py skipped when flask is absent)
 cd .. && pytest               # core suite: 7 passed (torch-free)
@@ -122,13 +123,13 @@ The two GitHub Actions jobs (defined in `.github/workflows/ci.yml`):
 
 ## 7. Data Licensing
 
-This repository ships **no** raw images, annotation files or model weights (see `.gitignore`); the dataset must be fetched from upstream by the user. DsPCBSD+ was published by Lv (2024) on Figshare under **CC BY 4.0** (redistribution and adaptation allowed, **attribution required**), while the code is MIT — the two licenses must not be conflated. Download steps, checksums, the four reasons for not vendoring the data, and the list of in-repo data-preparation scripts are in [`docs/dataset-sources.md`](docs/dataset-sources.md).
+This repository ships **no** raw images, annotation files or model weights (see `.gitignore`); the dataset must be fetched from upstream by the user, and the weights are distributed through Hugging Face rather than Git. DsPCBSD+ was published by Lv et al. (2024) on Figshare under **CC BY 4.0** (Figshare DOI `10.6084/m9.figshare.24970329.v1`; redistribution and adaptation allowed, **attribution required**), while the code is MIT — the two licenses must not be conflated. Download steps, checksums, the four reasons for not vendoring the data, and the list of in-repo data-preparation scripts are in [`docs/dataset-sources.md`](docs/dataset-sources.md).
 
 ## 8. Limitations & Disclaimer
 
 1. **Research use only; no commercial or zero-false-alarm guarantee**: nothing here was validated on a production line, no industry certification was pursued, and no risk assessment was done for cost-sensitive AOI operating points. `docs/results.md` §3.1 shows the model is currently **miss-dominant** (FN:FP ≈ 2.38:1), so deploying it as-is would let defects through.
 2. **Protocol boundaries**: every number comes from a **single validation split** (no independent test set), and RF-DETR's `ModelCheckpoint` selects checkpoints by `ema_mAP_50_95` on that same split, so 0.5397 carries a mild model-selection optimism. The dataset originates from a single upstream source, which cannot demonstrate cross-fab or cross-illumination generalisation.
-3. **Evidence grades differ**: the pycocotools re-evaluation figures in §4 are grade-A reproducible evidence, whereas the per-epoch training log, the 500-image TP/FP/FN breakdown and the twelve archived paths are **grade-C author records (not independently re-reviewed)**; their `metrics.csv` and `runs/` are excluded by `.gitignore` and are not shipped, so cite them accordingly.
+3. **Evidence grades differ**: the pycocotools re-evaluation figures in §4 are grade-A reproducible evidence, whereas the per-epoch training log, the 500-image TP/FP/FN breakdown and the archived paths in §2 are **grade-C author records (not independently re-reviewed)**; their `metrics.csv` and `runs/` are excluded by `.gitignore` and are not shipped, so cite them accordingly.
 4. **Correct reading of the multi-seed result**: std = 0 means the weights plus inference path are reproducible on one machine with one library stack and determinism enabled. It does **not** imply cross-hardware or cross-cuDNN reproducibility, nor zero uncertainty in accuracy.
 5. **Reproduction boundary**: the intermediate checkpoints (v8/v9 `checkpoint_best_ema.pth`) are not released, D-FINE and DINOv3 LTDETR need their own external dependencies, and `yolo_to_coco_dataset()` in `src/training/train_rfdetr.py` must be followed by `src/fix_ann_filenames.py` before validation data loads (see [`docs/reproduction.md`](docs/reproduction.md) §7).
 6. **Class-definition drift**: the English `class_descriptions` in `class_names.json` do not fully match the upstream paper's definitions (notably MB/HB and BMFO). This repository keeps the original fields untouched to avoid breaking existing outputs, and therefore uses **codes only** in the README and docs (see `docs/dataset-sources.md` §6).
@@ -173,16 +174,20 @@ Please also cite and attribute the upstream dataset (a CC BY 4.0 obligation):
 
 ```bibtex
 @article{lv2024dpcbsd,
-  title   = {A large-scale PCB surface defect dataset and high-efficiency detection framework},
-  author  = {Lv, Chuhe and others},
+  title   = {A dataset for deep learning based detection of printed circuit board surface defect},
+  author  = {Lv, Shengping and others},
   journal = {Scientific Data},
   volume  = {11},
+  pages   = {811},
   year    = {2024},
-  doi     = {10.1038/s41597-024-03656-8}
+  doi     = {10.1038/s41597-024-03656-8},
+  note    = {Datasets: DsPCBSD and DsPCBSD+, Figshare, DOI 10.6084/m9.figshare.24970329.v1, CC BY 4.0}
 }
 ```
 
-**Authorship note**: model selection, the training relay, the evaluation protocol and all code in this repository were carried out and recorded by the author alone. The upstream dataset and the upstream baselines (Co-DETR, YOLOv6-L6) belong to Lv et al. (2024); this repository only cites them and did not participate in their development. The work is a course project and thesis output in an electrical-engineering / computer-science context and received no competition placement.
+Full author list and download provenance for the dataset entry: `docs/dataset-sources.md` §7.
+
+**Authorship note**: this repository is the model-side deliverable of a team course project in an electrical-engineering / computer-science context. The author's role covered model selection, the three-stage training relay, the evaluation protocol and the accompanying tooling, and that is what is recorded here; the remaining parts of the project were carried out by collaborators and are neither described nor claimed by this repository. The upstream dataset and the upstream baselines (Co-DETR, YOLOv6-L6) are the work of Lv et al. (2024) — this repository cites them and did not take part in their development. No competition or award result is claimed for this repository. A small amount of internal preparation tooling used during development is intentionally excluded from the public repository.
 
 **License**: the code is released under the [MIT License](LICENSE); the data and weights remain subject to their own upstream terms (see `docs/dataset-sources.md`).
 
@@ -190,4 +195,4 @@ Author / maintainer: NextBai (GitHub) · [nextbai.github.io](https://nextbai.git
 
 ---
 
-**中文版本**：[README.md](README.md)
+Chinese version: [README.md](README.md)

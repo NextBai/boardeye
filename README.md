@@ -9,7 +9,7 @@
 
 ## 1. 摘要 / Abstract
 
-PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 4.9 倍，讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上被封存的 12 條替代路徑與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
+PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 5.5 倍（驗證集每類 169–929 個框，來源：`docs/results.md` 2），讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上 11 條封存替代路徑與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
 
 ## 2. 重點成果 / Key Results
 
@@ -17,7 +17,7 @@ PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的�
 - **守住小缺陷能力**：AP_small = 0.4563、AP_medium = 0.6012、AP_large = 0.7386，小目標與大目標差距 0.2823，等於量化了「226 × 226、sub-20px 缺陷」這個難度的實際代價（來源：`inference/infer/class_names.json`）。
 - **確認推論決定性**： seeds 0/1/2 在 `cudnn.deterministic=True` 下三次重評的 std = 0、95% CI 收斂為 0（t 臨界值 4.303），代表「釋出權重＋推論端」完全可重複，而非侥幸的一次結果（來源：`inference/infer/class_names.json` → `multi_seed`、`inference/infer/eval_ci.py`）。
 - **量化誤檢／漏檢傾向**：在 500 張 val 子集、conf = 0.3 的部署導向評估中，漏檢 245 件對誤檢 103 件（FN:FP ≈ 2.38:1），整體 Recall 0.757／Precision 0.881／F1 0.814——此模型目前**偏漏檢**，與「小目標 AP 偏低」互相印證（作者記錄、未經獨立複評；來源：`infer/eval_500.py`、彙總見 `docs/results.md` 3.1）。
-- **公開完整失敗目錄**：12 條替代路徑（SAHI、WBF、5-fold ensemble、NWD／WIoU／MPDIoU／SupCon／VFL 自訂損失、D-FINE-S、DINOv3 LTDETR、蒸餾、嵌入外洩檢測）的實作都留在倉內並附結果與封存原因（來源：`docs/results.md` 4.3、`src/` 對應腳本）。
+- **公開完整失敗目錄**：11 條替代路徑（SAHI、WBF、5-fold ensemble、NWD／WIoU／MPDIoU／SupCon／VFL 自訂損失、D-FINE-S、DINOv3 LTDETR、蒸餾、嵌入外洩檢測）的實作都留在倉內並附結果與封存原因（來源：`docs/results.md` 4.3、`src/` 對應腳本）。
 
 ## 3. 架構圖 / Architecture
 
@@ -93,9 +93,9 @@ huggingface-cli download LawrenceBai/rfdetr-l-pcb-defect checkpoint_best_ema.pth
 
 ```bash
 cd inference
-python -m infer.infer --source path/to/images --weights infer/checkpoint_best_ema.pth --conf 0.3 --output runs/infer
-python -m webapp.app          # 本機展示工作台 → http://127.0.0.1:5000
-pytest                        # 推論端：8 passed（未裝 flask 時 test_webapp.py 跳過）
+python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/images/ --conf 0.3 --device cpu --dtype fp32 --output predictions.json --annotated-dir annotated
+python -m webapp.app          # 本機展示工作台 → http://127.0.0.1:5000（只綁定 loopback）
+pytest                        # 推論端：8 passed（未裝 flask 時 test_webapp.py 整檔跳過）
 cd .. && pytest               # 訓練端：7 passed（torch-free）
 ```
 
@@ -128,7 +128,7 @@ cd .. && pytest               # 訓練端：7 passed（torch-free）
 
 1. **僅研究用途，不保證商用或無誤報**：本倉未做產線驗證、未通過任何業界認證，也未針對成本敏感的 AOI 工作點做風險評估；`docs/results.md` 3.1 顯示目前模型**偏漏檢**（FN:FP ≈ 2.38:1），直接上線會漏掉缺陷。
 2. **評估協定的界線**：所有數字都來自**單一 val split**（無獨立 test set），且 RF-DETR 的 `ModelCheckpoint` 以該 val 上的 `ema_mAP_50_95` 挑選 checkpoint，因此 0.5397 帶有輕微的選點樂觀偏誤；資料集為單一上游來源，無法證明跨廠牌、跨光源的泛化能力。
-3. **指標 grade 差異**：pycocotools 重評數字（第 4 節）屬 A 級可複現證據；逐 epoch 訓練紀錄、500 張子集的 TP／FP／FN、12 條封存路徑屬 **C 級作者記錄（未經獨立複評）**，相關 `metrics.csv` 與 `runs/` 依 `.gitignore` 未隨倉發布，引用時請分級看待。
+3. **指標 grade 差異**：pycocotools 重評數字（第 4 節）屬 A 級可複現證據；逐 epoch 訓練紀錄、500 張子集的 TP／FP／FN、11 條封存路徑屬 **C 級作者記錄（未經獨立複評）**，相關 `metrics.csv` 與 `runs/` 依 `.gitignore` 未隨倉發布，引用時請分級看待。
 4. **多種子的正確解讀**：std = 0 代表「同機、同版本、決定性開啟」下的權重＋推論可重複，**不等於**跨硬體／跨 cuDNN 版本的可重複性，也不代表精度不確定性為零。
 5. **可重現性邊界**：中繼權重（v8／v9 的 `checkpoint_best_ema.pth`）未發布，D-FINE 與 DINOv3 LTDETR 需自行安裝外部依賴，`src/training/train_rfdetr.py` 的 `yolo_to_coco_dataset()` 仍需搭配 `src/fix_ann_filenames.py` 才能正常載入驗證集（見 [`docs/reproduction.md`](docs/reproduction.md) 第 7 節）。
 6. **類別定義落差**：`class_names.json` 的英文說明與上游論文的類別定義並不完全一致（尤其 MB／HB 與 BMFO），本倉保留原始欄位不改動以免影響既有輸出，並在 README 與文件中**僅使用代碼**（見 `docs/dataset-sources.md` 第 6 節）。
@@ -173,16 +173,18 @@ pcb-defect-detection/
 
 ```bibtex
 @article{lv2024dpcbsd,
-  title   = {A large-scale PCB surface defect dataset and high-efficiency detection framework},
-  author  = {Lv, Chuhe and others},
+  title   = {A dataset for deep learning based detection of printed circuit board surface defect},
+  author  = {Lv, Shengping and others},
   journal = {Scientific Data},
   volume  = {11},
+  pages   = {811},
   year    = {2024},
-  doi     = {10.1038/s41597-024-03656-8}
+  doi     = {10.1038/s41597-024-03656-8},
+  note    = {Datasets: DsPCBSD and DsPCBSD+, Figshare, DOI 10.6084/m9.figshare.24970329.v1, CC BY 4.0}
 }
 ```
 
-**作者角色說明**：本倉的模型選型、訓練接力、評估協定與全部程式碼由作者本人執行與記錄；上游資料集與上游基準（Co-DETR、YOLOv6-L6）屬 Lv et al. (2024) 的工作，本倉僅引用而未參與其開發。屬於電機／資訊相關課程專題與論文研究產出，未獲任何競賽評選。
+**作者角色說明**：本倉是電機／資訊領域團隊課程專題的模型端產出。作者負責的範圍是模型選型、三階段訓練接力、評估協定與配套工具，倉內記錄也僅限於這一部分；專題的其他部分由其他組員完成，本倉不描述、也不代為宣稱。上游資料集與上游基準（Co-DETR、YOLOv6-L6）屬 Lv et al. (2024) 的工作，本倉僅引用而未參與其開發。本倉不宣稱任何競賽或獲獎結果。開發期間使用的部分內部準備工具刻意不納入公開倉。
 
 **授權**：程式碼採用 [MIT License](LICENSE)；資料與權重各自受上游條款約束（見 `docs/dataset-sources.md`）。
 
