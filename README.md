@@ -116,9 +116,9 @@ cd .. && pytest               # 訓練端：7 passed（torch-free）
 | Job | 名稱 | 依賴 | 內容 |
 |---|---|---|---|
 | `core` | 核心測試（torch-free） | 只有 `pytest` | `compileall` → 倉根 `pytest` |
-| `inference` | 推論端測試（CPU） | CPU 版 torch、numpy、pillow、flask | `cd inference && pytest` |
+| `inference` | 推論端測試（CPU） | CPU 版 torch、numpy、pillow、requests、flask、flask-socketio | `cd inference && pytest`（含 `test_webapp.py` 5 項） |
 
-**跳過條件**：`inference/tests/conftest.py` 在偵測不到 flask 時以 `collect_ignore_glob` 整檔略過 `test_webapp.py`。也因此，涉及真實模型前向的測試只會在**同時具備 torch 與權重**的環境執行；在本公開發布樹上（無資料、無權重）部分推論測試不會被實際觸及，上面的 passed 數字是該樹上能被執行的全部測試。
+**跳過條件**：`inference/tests/conftest.py` 在偵測不到 `flask` 或 `flask_socketio` 任一者時以 `collect_ignore_glob` 整檔略過 `test_webapp.py`；CI 的 inference job 兩者都裝，故該 5 項在 CI 實際執行，本機若只裝核心依賴會少這 5 項。也因此，涉及真實模型前向的測試只會在**同時具備 torch 與權重**的環境執行；在本公開發布樹上（無資料、無權重）部分推論測試不會被實際觸及，上面的 passed 數字是該樹上能被執行的全部測試。
 
 ## 7. 資料授權 / Data Licensing
 
