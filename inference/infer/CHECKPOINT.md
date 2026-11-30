@@ -29,7 +29,7 @@
 - `README.md` + `class_names.json`: updated with real measured metrics, per-class AP table
 
 ### Measured metrics (single seed, on RTX 5090)
-- mAP@0.5:0.95 = 0.5397, mAP@0.5 = 0.8677, mAP@0.75 = 0.5715
+- mAP@0.5:0.95 = 0.5397, mAP@0.5 = 0.8677, mAP@0.75 = 0.5710（`class_names.json` → `mAP@0.75`；舊版本檔誤植 0.5715，已修正）
 - 9-class AP table in `class_names.json`
 - 214 img/s on 226×226 (FP16 + batch=16)
 

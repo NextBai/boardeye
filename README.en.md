@@ -4,8 +4,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
+[![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-results)
 
 > **Scope statement**: this repository is an academic showcase for **industrial inspection research**. It is not a commercial AOI (automated optical inspection) solution, and it makes **no** claim of being error-free or ready for production deployment.
+>
+> **Zero-install preview**: the headline metrics, per-class AP, the class-frequency inversion, the ceiling probes and the eleven archived paths are rendered into a bilingual, fully static results board hosted on a free Hugging Face **Static** Space (free CPU hours for Gradio or Docker Spaces require PRO, which is why the showcase ships as a dependency-free page): <https://huggingface.co/spaces/LawrenceBai/pcb-defect-results>.
 
 ## 1. Abstract
 

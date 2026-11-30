@@ -4,8 +4,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
+[![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-results)
 
 > **用途聲明**：本倉為**工業檢測研究用途**的學術成果展示，不是商用 AOI（自動光學檢測）方案，也**不構成**任何「無誤報／可直接上線」的保證。
+>
+> **零安裝速覽**：主指標、逐類 AP、類別頻率反差、天花板確認與 11 條封存路徑整理成中英可切換的純靜態結果板，託管在 Hugging Face 的免費 **Static** Space（Gradio／Docker Space 的免費 CPU 額度需要 PRO，故選擇零依賴的靜態方案）：https://huggingface.co/spaces/LawrenceBai/pcb-defect-results。
 
 ## 1. 摘要 / Abstract
 
