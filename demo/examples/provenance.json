@@ -1,0 +1,382 @@
+{
+  "dataset": "DsPCBSD+",
+  "upstream_note": "DsPCBSD+ 上游僅發布 train／val（8:2），**沒有 test split**；因此本 Demo 的範例圖一律取自 val，並已逐張比對 `train.txt`、`train.txt.bak` 與 `train_fold0..4.txt` 六份訓練清單，確認檔名零命中（亦即這些影檔未出現在任何送進訓練的清單中）。本地對帳：coco train 3990 張、valid 2051 張、train∩valid 0。因專案的 mAP 也在同一份 val 上計算、checkpoint 亦以 val 挑選，範例圖帶有輕微選點偏倚。",
+  "upstream": {
+    "name": "DsPCBSD+",
+    "figshare_doi": "10.6084/m9.figshare.24970329.v1",
+    "license": "CC BY 4.0",
+    "official_splits": "train / val only -- upstream publishes no test split",
+    "paper": "Lv et al., Scientific Data 11:811 (2024), DOI 10.1038/s41597-024-03656-8"
+  },
+  "split_facts": {
+    "coco_train_images": 3990,
+    "coco_valid_images": 2051,
+    "coco_train_and_valid_overlap": 0,
+    "raw_train_jpgs": 1995,
+    "raw_val_jpgs": 1990,
+    "train_manifest_sizes": {
+      "train.txt": 11972,
+      "train.txt.bak": 11972,
+      "train_fold0.txt": 9577,
+      "train_fold1.txt": 9577,
+      "train_fold2.txt": 9578,
+      "train_fold3.txt": 9578,
+      "train_fold4.txt": 9578
+    }
+  },
+  "held_out_proof": {
+    "method": "filename-set intersection of each example against every shipped training manifest",
+    "manifests": [
+      "train.txt",
+      "train.txt.bak",
+      "train_fold0.txt",
+      "train_fold1.txt",
+      "train_fold2.txt",
+      "train_fold3.txt",
+      "train_fold4.txt"
+    ],
+    "hits": 0,
+    "candidate_pool_size": 771,
+    "pool_filter": "val JPG exists on disk, 2–6 GT boxes, zero membership in any training manifest"
+  },
+  "licence": "CC BY 4.0 (upstream imagery); code MIT",
+  "examples": [
+    {
+      "file_name": "S_11042632.jpg",
+      "split": "val",
+      "upstream_relative_path": "DsPCBSD+/Data_YOLO/images/val/S_11042632.jpg",
+      "bytes": 10250,
+      "sha256": "f0f13693234d70cdb8e33c7a1cf774da612e04db820ab74a2b9f6b4f568f9b13",
+      "dims": [
+        226,
+        226
+      ],
+      "gt_boxes": 5,
+      "gt_classes": [
+        "SH",
+        "SP",
+        "MB",
+        "CFO"
+      ],
+      "gt": [
+        {
+          "cls": "SH",
+          "bbox_xywh": [
+            110.0,
+            107.0,
+            16.0,
+            17.0
+          ]
+        },
+        {
+          "cls": "SH",
+          "bbox_xywh": [
+            60.0,
+            147.0,
+            27.0,
+            26.0
+          ]
+        },
+        {
+          "cls": "CFO",
+          "bbox_xywh": [
+            115.0,
+            11.0,
+            9.0,
+            9.0
+          ]
+        },
+        {
+          "cls": "SP",
+          "bbox_xywh": [
+            20.0,
+            36.0,
+            7.0,
+            8.0
+          ]
+        },
+        {
+          "cls": "MB",
+          "bbox_xywh": [
+            141.0,
+            33.0,
+            8.0,
+            11.0
+          ]
+        }
+      ],
+      "agreement_note": "門檻 0.30 下同類 IoU≥0.5 命中 5/5，無漏失，無多餘框",
+      "measured": {
+        "threshold": 0.3,
+        "pred_boxes": 5,
+        "matched": 5,
+        "missed": [],
+        "extra": [],
+        "recall_at_03": 1.0,
+        "precision_at_03": 1.0,
+        "latency_ms_local_2_threads": 545.4
+      }
+    },
+    {
+      "file_name": "S_11014398.jpg",
+      "split": "val",
+      "upstream_relative_path": "DsPCBSD+/Data_YOLO/images/val/S_11014398.jpg",
+      "bytes": 11853,
+      "sha256": "930576e75e4f43a94550fcc8f90272c49ea06ae6fa4985eb130bc3cde92a68af",
+      "dims": [
+        226,
+        226
+      ],
+      "gt_boxes": 4,
+      "gt_classes": [
+        "SH",
+        "OP",
+        "CFO",
+        "BMFO"
+      ],
+      "gt": [
+        {
+          "cls": "CFO",
+          "bbox_xywh": [
+            1.0,
+            43.0,
+            28.0,
+            41.0
+          ]
+        },
+        {
+          "cls": "BMFO",
+          "bbox_xywh": [
+            1.0,
+            105.0,
+            173.0,
+            121.0
+          ]
+        },
+        {
+          "cls": "SH",
+          "bbox_xywh": [
+            101.0,
+            88.0,
+            40.0,
+            42.0
+          ]
+        },
+        {
+          "cls": "OP",
+          "bbox_xywh": [
+            106.0,
+            120.0,
+            37.0,
+            33.0
+          ]
+        }
+      ],
+      "agreement_note": "門檻 0.30 下同類 IoU≥0.5 命中 4/4，無漏失，多偵測 OP、CFO",
+      "measured": {
+        "threshold": 0.3,
+        "pred_boxes": 6,
+        "matched": 4,
+        "missed": [],
+        "extra": [
+          "OP",
+          "CFO"
+        ],
+        "recall_at_03": 1.0,
+        "precision_at_03": 0.667,
+        "latency_ms_local_2_threads": 551.1
+      }
+    },
+    {
+      "file_name": "E_003396.jpg",
+      "split": "val",
+      "upstream_relative_path": "DsPCBSD+/Data_YOLO/images/val/E_003396.jpg",
+      "bytes": 3176,
+      "sha256": "81bdbb4815cfdd24ca76c7f359be7b54a6e00b97d8b83309c6f1f3c76b249c9c",
+      "dims": [
+        226,
+        226
+      ],
+      "gt_boxes": 3,
+      "gt_classes": [
+        "SC",
+        "OP",
+        "BMFO"
+      ],
+      "gt": [
+        {
+          "cls": "BMFO",
+          "bbox_xywh": [
+            6.0,
+            91.0,
+            86.0,
+            79.0
+          ]
+        },
+        {
+          "cls": "SC",
+          "bbox_xywh": [
+            103.0,
+            153.0,
+            18.0,
+            19.0
+          ]
+        },
+        {
+          "cls": "OP",
+          "bbox_xywh": [
+            101.0,
+            102.0,
+            21.0,
+            96.0
+          ]
+        }
+      ],
+      "agreement_note": "門檻 0.30 下同類 IoU≥0.5 命中 3/3，無漏失，多偵測 MB、MB",
+      "measured": {
+        "threshold": 0.3,
+        "pred_boxes": 5,
+        "matched": 3,
+        "missed": [],
+        "extra": [
+          "MB",
+          "MB"
+        ],
+        "recall_at_03": 1.0,
+        "precision_at_03": 0.6,
+        "latency_ms_local_2_threads": 534.5
+      }
+    },
+    {
+      "file_name": "S_12614509.jpg",
+      "split": "val",
+      "upstream_relative_path": "DsPCBSD+/Data_YOLO/images/val/S_12614509.jpg",
+      "bytes": 12563,
+      "sha256": "842822322679a7b19e10b6c078d0389e507fe4265ba6766426ac0a639e80f2c4",
+      "dims": [
+        226,
+        226
+      ],
+      "gt_boxes": 3,
+      "gt_classes": [
+        "SC",
+        "CS",
+        "BMFO"
+      ],
+      "gt": [
+        {
+          "cls": "SC",
+          "bbox_xywh": [
+            60.0,
+            65.0,
+            81.0,
+            53.0
+          ]
+        },
+        {
+          "cls": "BMFO",
+          "bbox_xywh": [
+            44.0,
+            98.0,
+            16.0,
+            12.0
+          ]
+        },
+        {
+          "cls": "CS",
+          "bbox_xywh": [
+            126.0,
+            102.0,
+            79.0,
+            12.0
+          ]
+        }
+      ],
+      "agreement_note": "門檻 0.30 下同類 IoU≥0.5 命中 2/3，漏失 CS，多偵測 CS",
+      "measured": {
+        "threshold": 0.3,
+        "pred_boxes": 3,
+        "matched": 2,
+        "missed": [
+          "CS"
+        ],
+        "extra": [
+          "CS"
+        ],
+        "recall_at_03": 0.667,
+        "precision_at_03": 0.667,
+        "latency_ms_local_2_threads": 543.3
+      }
+    },
+    {
+      "file_name": "S_11034959.jpg",
+      "split": "val",
+      "upstream_relative_path": "DsPCBSD+/Data_YOLO/images/val/S_11034959.jpg",
+      "bytes": 11369,
+      "sha256": "8c349fdecdbeee976041733fc46a10a681050f53b8bcc025e98c4304a8434b3c",
+      "dims": [
+        226,
+        226
+      ],
+      "gt_boxes": 4,
+      "gt_classes": [
+        "SP",
+        "SC",
+        "HB",
+        "CFO"
+      ],
+      "gt": [
+        {
+          "cls": "HB",
+          "bbox_xywh": [
+            79.0,
+            22.0,
+            44.0,
+            43.0
+          ]
+        },
+        {
+          "cls": "SC",
+          "bbox_xywh": [
+            101.0,
+            108.0,
+            16.0,
+            15.0
+          ]
+        },
+        {
+          "cls": "SP",
+          "bbox_xywh": [
+            213.0,
+            31.0,
+            8.0,
+            7.0
+          ]
+        },
+        {
+          "cls": "CFO",
+          "bbox_xywh": [
+            45.0,
+            150.0,
+            7.0,
+            7.0
+          ]
+        }
+      ],
+      "agreement_note": "門檻 0.30 下同類 IoU≥0.5 命中 2/4，漏失 HB、SP，無多餘框",
+      "measured": {
+        "threshold": 0.3,
+        "pred_boxes": 2,
+        "matched": 2,
+        "missed": [
+          "HB",
+          "SP"
+        ],
+        "extra": [],
+        "recall_at_03": 0.5,
+        "precision_at_03": 1.0,
+        "latency_ms_local_2_threads": 520.5
+      }
+    }
+  ]
+}

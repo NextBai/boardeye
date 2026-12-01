@@ -1,0 +1,83 @@
+/* PCB 互動推論 Demo：窄視窗排版修正 ／ narrow-viewport layout fixes.
+ *
+ * 為什麼需要它（實測依據，不是憑感覺加的裝飾）
+ * -------------------------------------------
+ * 390 px 手機視窗下用真實瀏覽器量測，未加本檔時：
+ *   ・偵測清單的虛擬表格視埠寬 739 px，容器只有 325 px；
+ *   ・「每張範例的來源對帳」的 Markdown 表格寬 428 px，容器 301 px，
+ *     且父層不會橫向捲動，SHA-256 與命中紀錄兩欄被裁掉、看不到也摸不到；
+ *   ・長檔名與 12 碼雜湊是不斷行字串，會把儲存格撐到超過容器。
+ * 頁面本身沒有橫向溢出（documentElement.scrollWidth − innerWidth = 0），
+ * 也就是說內容是「被剪掉」而不是「可以左右滑」——這是破版，不是響應式。
+ *
+ * 策略：讓每個會超寬的區塊自己變成橫向捲動容器，並允許長字串折行；
+ * 不動 Gradio 主題的顏色與字體，避免與深浅色模式打架。
+ */
+
+/* 1. Markdown 表格（對帳清單、授權與規格區）在窄視窗改由表格自己捲動 */
+.prose:has(table) {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.prose table {
+  border-collapse: collapse;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.prose th,
+.prose td {
+  padding: 4px 8px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose thead th {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+/* 2. 表格內的檔名與雜湊屬於長字串，允許在任何字元折行以免撐爆 */
+.prose td code,
+.prose td span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 3. 偵測清單：Gradio 的虛擬表格已有自己的捲動視埠，這裡只保證它不外溢 */
+[data-testid="dataframe"],
+.virtual-table {
+  max-width: 100%;
+}
+
+.virtual-table-viewport {
+  overflow-x: auto;
+}
+
+/* 4. 內建範例的圖示說明文字很長（檔名＋類別清單），窄視窗改折行並縮小字級 */
+button.gallery-item,
+.gallery-item {
+  max-width: 100%;
+}
+
+button.gallery-item div,
+.gallery-item div {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+/* 5. 觸控目標：手機上滑桿的重設鈕與工具列圖示鈕容易按不到 */
+@media (max-width: 640px) {
+  button.icon-button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  /* 標題與說明在窄視窗留白過大，壓縮垂直空間讓首屏能看到輸入區 */
+  .prose h1 {
+    font-size: 1.35em;
+  }
+}

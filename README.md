@@ -4,15 +4,18 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
+[![Live demo](https://img.shields.io/badge/HF%20Space-live__demo-brightgreen)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo)
 [![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-results)
 
 > **用途聲明**：本倉為**工業檢測研究用途**的學術成果展示，不是商用 AOI（自動光學檢測）方案，也**不構成**任何「無誤報／可直接上線」的保證。
 >
 > **零安裝速覽**：主指標、逐類 AP、類別頻率反差、天花板確認與 11 條封存路徑整理成中英可切換的純靜態結果板，託管在 Hugging Face 的免費 **Static** Space（Gradio／Docker Space 的免費 CPU 額度需要 PRO，故選擇零依賴的靜態方案）：https://huggingface.co/spaces/LawrenceBai/pcb-defect-results。
+>
+> **線上互動 Demo（推論跑在訪客瀏覽器）**：https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo —同一份權重匯出成 ONNX，用 onnxruntime-web 在使用者自己的裝置上推論（WebGPU 優先、WASM 退回），**影像不上傳**、沒有佇列與伺服器成本。首次載入會抓 121.6 MB 權重並存入瀏覽器快取，之後進頁實測 4.4 秒就緒；線上實測冷啟動到就緒 14.3 秒、單張 2.7–5.0 秒，五張範例的框數與本機 PyTorch 基準逐張相同。要用 GPU、跑批次或改程式，請用本倉 `demo/` 的 Python（Gradio）版。
 
 ## 1. 摘要 / Abstract
 
-PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 5.5 倍（驗證集每類 169–929 個框，來源：`docs/results.md` 2），讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、640 × 640 輸入、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上封存替代路徑清單（13 項初步測試，其中 11 項列表於 `docs/results.md` 4.3）與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
+PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 5.5 倍（驗證集每類 169–929 個框，來源：`docs/results.md` 2），讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、訓練 640 × 640／釋出權重推理 704 × 704、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上封存替代路徑清單（13 項初步測試，其中 11 項列表於 `docs/results.md` 4.3）與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
 
 ## 2. 重點成果 / Key Results
 
@@ -99,7 +102,8 @@ cd inference
 python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/images/ --conf 0.3 --device cpu --dtype fp32 --output predictions.json --annotated-dir annotated
 python -m webapp.app          # 本機展示工作台 → http://127.0.0.1:5000（只綁定 loopback）
 pytest                        # 推論端：本機 8 passed（未裝 flask／flask-socketio 時 test_webapp.py 整檔跳過）；CI 兩者齊備 → 13 passed
-cd .. && pytest               # 訓練端：10 passed（torch-free）
+cd .. && pytest               # 倉根：14 passed（torch-free，含 demo 範例圖完整性與 URL 白名單閘門）
+cd demo && pip install -r requirements.txt && python app.py   # Python／Gradio 互動版 → http://127.0.0.1:7860
 ```
 
 從零訓練與評估的逐指令流程（含資料下載、再平衡、COCO 轉換、三階段接力、pycocotools 重評）見 [`docs/reproduction.md`](docs/reproduction.md)。
@@ -110,7 +114,7 @@ cd .. && pytest               # 訓練端：10 passed（torch-free）
 
 | 位置 | 指令 | 實測結果 | 涵蓋範圍 |
 |---|---|---|---|
-| 倉根（訓練端） | `pytest` | **10 passed** | `tests/test_smoke.py` 9 項＋`tests/test_url_allowlist.py` 1 項：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse`、無 Coding Agent 檔、倉內 GitHub／Hugging Face 連結只走白名單 |
+| 倉根（訓練端） | `pytest` | **14 passed** | `tests/test_smoke.py` 9 項＋`tests/test_url_allowlist.py` 1 項＋`tests/test_demo_examples.py` 4 項：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse`、無 Coding Agent 檔、倉內 GitHub／Hugging Face 連結只走白名單（掃 `.md`／`.py`／`.html`／`.js`／`.json`／`.yml`／`.yaml`／`.css`）、`demo/` 五張範例圖確實入倉且 SHA-256 對得上 `provenance.json` |
 | `inference/`（推論端） | `cd inference && pytest` | **8 passed**（本機）／**13 passed**（CI） | `inference/tests/test_smoke.py` 8 項（含「無硬編碼本機使用者目錄」檢查）；`test_webapp.py` 另有 5 項，`flask` 或 `flask_socketio` 缺一即整檔跳過 |
 | 全域 | `python -m compileall -q .` | **exit 0** | 所有 Python 檔案可編譯 |
 | 全域 | `python tools/zh_variant_scan.py` | **[OK] 未發現簡體字形** | 全倉文字檔逐碼位比對簡體專用字形（`.md`／`.py`／`.mmd`／`.yml`／`.json`／無副檔名的 `.gitignore`、`LICENSE`） |
@@ -151,7 +155,8 @@ pcb-defect-detection/
 │   ├── parse_metrics.py     # metrics.csv → 精簡 epoch 表
 │   └── watchdog_rfdetr.py   # 長訓練守護者
 ├── inference/               # 推論交付物：infer/（CLI＋評估協定＋500 圖部署評估）與 webapp/（本機展示）
-├── tests/                   # 倉根 torch-free 測試（10 項）
+├── demo/                    # Python／Gradio 互動推論版（本機執行）＋ 五張可追溯範例圖
+├── tests/                   # 倉根 torch-free 測試（14 項）
 ├── docs/                    # architecture / results / reproduction / dataset-sources
 ├── .github/workflows/ci.yml # 兩條 job：core（torch-free）＋ inference（CPU）
 ├── Dockerfile               # 訓練端映像（CUDA 12.8 / Python 3.12）

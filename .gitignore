@@ -48,6 +48,12 @@ secrets*.json
 *.pdf
 *.mp4
 
+# 例外：`demo/` 的五張內建範例圖是互動 Demo 的必要資產（DsPCBSD+，CC BY 4.0，已在
+# `demo/examples/provenance.json` 記錄來源路徑、SHA-256 與六份訓練清單零命中對帳）。
+# 少了它們，`python demo/app.py` 起得來但內建範例全壞；這是唯一刻意入倉的影像，
+# 上限 55 KB，不作為資料集散布用途。
+!demo/examples/*.jpg
+
 # 推論 WebAPP 執行期
 uploads/
 _uploads/

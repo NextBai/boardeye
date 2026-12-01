@@ -1,4 +1,4 @@
-"""對外 URL 白名單：倉裡每個 Markdown 的 GitHub／Hugging Face 連結，只能落在自己的
+"""對外 URL 白名單：倉裡每個文件與原始碼的 GitHub／Hugging Face 連結，只能落在自己的
 repo／model／Space，或明確列出的上游資產。
 
 擋的是三種發布時最難用眼睛抓出來的錯誤：
@@ -8,6 +8,11 @@ repo／model／Space，或明確列出的上游資產。
 2. **幽靈資源**——還沒建立的 model repo 或 Space 不會在 push 時報錯，只會在讀者
    點下去時給 404；白名單逼每個新名稱都經過人的判斷。
 3. **上游不可追溯**——外部模型與權重來源必須逐條列在這裡，而不是隨手貼連結。
+
+掃描範圍包含 `.md` 與 `.py`／`.html`／`.js`／`.json`／`.yml`／`.yaml`／`.css`，因為
+`demo/app.py` 這類會把連結字串內嵌到 UI 的原始碼，同樣是讀者看得到的對外入口。
+此外也擋 `*.static.hf.space`（Static Space 的 app 網域），避免只白名單了頁面網址、
+卻讓實際的 app 子網域繞過檢查。
 
 這一檔刻意不連網：CI 不依賴外部可用性，也不讓網路波動變成紅燈。它保證的是「倉裡
 宣稱的網址，正好是我們打算讓讀者看到的那幾條」。要新增合法連結，就把它的確切
@@ -20,7 +25,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-URL_RX = re.compile(r"https://(?:github\.com|huggingface\.co)/[\w./-]+")
+URL_RX = re.compile(
+    r"https://(?:github\.com|huggingface\.co|[\w-]+\.static\.hf\.space)/[\w./-]+"
+)
+
+SCAN_SUFFIXES = {".md", ".py", ".html", ".js", ".json", ".yml", ".yaml", ".css"}
 
 SKIP_DIR_PARTS = {".git", "node_modules", "__pycache__", ".pytest_cache"}
 
@@ -29,6 +38,8 @@ ALLOW_PREFIXES = (
     "https://github.com/NextBai/pcb-defect-detection",  # 本倉，含 /issues 與 CI badge
     "https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect",  # 權重倉
     "https://huggingface.co/spaces/LawrenceBai/pcb-defect-results",  # 靜態結果板
+    "https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo",  # 瀏覽器端互動 Demo（Static Space）
+    "https://lawrencebai-pcb-defect-demo.static.hf.space",  # 同上，app 子網域
 )
 
 _BOUNDARY = "/#:?"
@@ -36,7 +47,9 @@ _BOUNDARY = "/#:?"
 
 def _doc_paths() -> list[Path]:
     out: list[Path] = []
-    for p in sorted(REPO_ROOT.rglob("*.md")):
+    for p in sorted(REPO_ROOT.rglob("*")):
+        if p.suffix not in SCAN_SUFFIXES or not p.is_file():
+            continue
         if SKIP_DIR_PARTS.intersection(p.parts):
             continue
         out.append(p)

@@ -26,7 +26,7 @@
 | AP_small / medium / large | 0.4563 / 0.6012 / 0.7386 | COCO 面積分級：<32²、32²–96²、>96² |
 | AR@max1 / @10 / @100 | 0.4321 / 0.6589 / 0.6895 | 同 IoU 區間的平均召回 |
 | 評估樣本 | DsPCBSD+ **val** split，**2,051 張影像、4,092 個 GT bbox** | `sota_metrics.evaluated_on`；可由 `eval_val.py` 的 `num_val_images`／`num_val_annotations` 重算 |
-| 推理輸入解析度 | 640 × 640（原圖 226 × 226） | `inference/infer/class_names.json` → `input_resolution` |
+| 解析度 | 訓練 640 × 640／推理 704 × 704（原圖 226 × 226） | `class_names.json` 的 `input_resolution: 640` 是**訓練**解析度（`--resolution 640`，見 `docs/reproduction.md` 3）；評估與推論都經 `RFDETRLarge(pretrain_weights=…)` 且不帶 `resolution` 覆寫，故實跑在 L 預設的 704 × 704——匯出 ONNX 的靜態輸入 `[1,3,704,704]` 與瀏覽器端逐框一致（平均 IoU 1.0）為旁證 |
 | 抽樣閾值 | `--conf 0.001`（讓 COCO AP 自行排序截斷） | `inference/infer/eval_val.py` argparse 預設 |
 | 推理精度／批次 | FP16、batch 16 | `eval_val.py` 的 `--dtype`／`--batch-size` 預設 |
 | **NMS** | **未套用**（詳見第 6 節） | RF-DETR 為 one-to-one set prediction，端到端免 NMS |

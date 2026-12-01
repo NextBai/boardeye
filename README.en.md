@@ -4,15 +4,18 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
+[![Live demo](https://img.shields.io/badge/HF%20Space-live__demo-brightgreen)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo)
 [![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-results)
 
 > **Scope statement**: this repository is an academic showcase for **industrial inspection research**. It is not a commercial AOI (automated optical inspection) solution, and it makes **no** claim of being error-free or ready for production deployment.
 >
 > **Zero-install preview**: the headline metrics, per-class AP, the class-frequency inversion, the ceiling probes and the eleven archived paths are rendered into a bilingual, fully static results board hosted on a free Hugging Face **Static** Space (free CPU hours for Gradio or Docker Spaces require PRO, which is why the showcase ships as a dependency-free page): <https://huggingface.co/spaces/LawrenceBai/pcb-defect-results>.
+>
+> **Live demo (inference runs in the visitor's browser)**: <https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo> — the same checkpoint exported to ONNX and executed with onnxruntime-web on the visitor's own device (WebGPU first, WASM fallback), so **images are never uploaded** and there is no queue or server cost. The first visit downloads 121.6 MB of weights into the browser cache; repeat visits measured 4.4 s to ready, cold start 14.3 s, 2.7–5.0 s per image, and all five built-in examples reproduce the local PyTorch baseline box counts. For GPU, batch runs or code changes, use the Python (Gradio) version under `demo/`.
 
 ## 1. Abstract
 
-Visual inspection of PCB production lines still leans on human judgement or on detectors that need a post-hoc NMS stage, and on 226 × 226 industrial frames defects are frequently smaller than 20 pixels while the nine classes are badly unbalanced — the validation split carries between 169 and 929 GT boxes per class, a 5.5× spread (source: `docs/results.md` §2) — which makes recall and localisation hard to hold at the same time. This repository fine-tunes **RF-DETR-Large** (DINOv2 ViT-L backbone + LW-DETR encoder–decoder, 640 × 640 input, end-to-end and NMS-free) on the public **DsPCBSD+** dataset through a three-stage relay (v8 → v9 → v11a, ten logged epochs; source: `docs/results.md` §4.1), reaching **mAP@0.5:0.95 = 0.5397 and mAP@0.5 = 0.8677** measured with pycocotools on **2,051 validation images / 4,092 GT boxes** (source: `inference/infer/class_names.json`), and publishes the archived alternative paths together with the ceiling judgement, so the reader sees the whole decision process rather than only the best single number.
+Visual inspection of PCB production lines still leans on human judgement or on detectors that need a post-hoc NMS stage, and on 226 × 226 industrial frames defects are frequently smaller than 20 pixels while the nine classes are badly unbalanced — the validation split carries between 169 and 929 GT boxes per class, a 5.5× spread (source: `docs/results.md` §2) — which makes recall and localisation hard to hold at the same time. This repository fine-tunes **RF-DETR-Large** (DINOv2 ViT-L backbone + LW-DETR encoder–decoder, 640 × 640 training resolution with the released checkpoint inferring at 704 × 704, end-to-end and NMS-free) on the public **DsPCBSD+** dataset through a three-stage relay (v8 → v9 → v11a, ten logged epochs; source: `docs/results.md` §4.1), reaching **mAP@0.5:0.95 = 0.5397 and mAP@0.5 = 0.8677** measured with pycocotools on **2,051 validation images / 4,092 GT boxes** (source: `inference/infer/class_names.json`), and publishes the archived alternative paths together with the ceiling judgement, so the reader sees the whole decision process rather than only the best single number.
 
 ## 2. Key Results
 
@@ -100,7 +103,8 @@ python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/im
     --output predictions.json --annotated-dir annotated   # --input also accepts a list of files
 python -m webapp.app          # local demo workbench -> http://127.0.0.1:5000
 pytest                        # inference suite: 8 passed locally (test_webapp.py is skipped when flask / flask-socketio are absent); CI installs both and runs 13
-cd .. && pytest               # core suite: 10 passed (torch-free)
+cd .. && pytest               # core suite: 14 passed (torch-free; includes the demo-asset and URL-allowlist gates)
+cd demo && pip install -r requirements.txt && python app.py   # Python/Gradio demo -> http://127.0.0.1:7860
 ```
 
 For the full from-scratch flow (dataset download, rebalancing, COCO conversion, three-stage relay, pycocotools re-evaluation) see [`docs/reproduction.md`](docs/reproduction.md).
@@ -111,7 +115,7 @@ Measured on Python 3.12.10, on a **published tree that contains neither the data
 
 | Location | Command | Measured result | Coverage |
 |---|---|---|---|
-| repo root (training side) | `pytest` | **10 passed** | `tests/test_smoke.py` (9 checks) plus `tests/test_url_allowlist.py` (1): nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse`, no Coding Agent files, and every GitHub/Hugging Face link inside the Markdown stays on the allowlist |
+| repo root (training side) | `pytest` | **14 passed** | `tests/test_smoke.py` (9 checks) plus `tests/test_url_allowlist.py` (1) plus `tests/test_demo_examples.py` (4): nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse`, no Coding Agent files, every GitHub/Hugging Face link stays on the allowlist across `.md`/`.py`/`.html`/`.js`/`.json`/`.yml`/`.yaml`/`.css`, and the five `demo/` example images are really committed with SHA-256 matching `provenance.json` |
 | `inference/` | `cd inference && pytest` | **8 passed** locally, **13** in CI | 8 checks in `inference/tests/test_smoke.py` (including "no hard-coded local user directory"); `test_webapp.py` adds 5 more, whole-file skipped only when flask or flask_socketio is missing |
 | whole tree | `python -m compileall -q .` | **exit 0** | every Python file compiles |
 | whole tree | `python tools/zh_variant_scan.py` | **[OK] no simplified glyphs** | codepoint-by-codepoint Traditional-Chinese gate over every text file (`.md`, `.py`, `.mmd`, `.yml`, `.json`, plus extensionless `.gitignore` / `LICENSE`) |
@@ -152,7 +156,8 @@ pcb-defect-detection/
 │   ├── parse_metrics.py     # metrics.csv -> compact epoch table
 │   └── watchdog_rfdetr.py   # long-run supervisor
 ├── inference/               # inference deliverable: infer/ (CLI + evaluation protocol + 500-image deployment sweep)
-├── tests/                   # torch-free root suite (10 checks)
+├── demo/                    # Python/Gradio interactive demo (run locally) + five traceable example images
+├── tests/                   # torch-free root suite (14 checks)
 ├── docs/                    # architecture / results / reproduction / dataset-sources
 ├── .github/workflows/ci.yml # two jobs: core (torch-free) + inference (CPU)
 ├── Dockerfile               # training image (CUDA 12.8 / Python 3.12)
