@@ -12,7 +12,7 @@
 
 ## 1. 摘要 / Abstract
 
-PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 5.5 倍（驗證集每類 169–929 個框，來源：`docs/results.md` 2），讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上 11 條封存替代路徑與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
+PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 5.5 倍（驗證集每類 169–929 個框，來源：`docs/results.md` 2），讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上封存替代路徑清單（13 項初步測試，其中 11 項列表於 `docs/results.md` 4.3）與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
 
 ## 2. 重點成果 / Key Results
 
@@ -20,7 +20,7 @@ PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的�
 - **守住小缺陷能力**：AP_small = 0.4563、AP_medium = 0.6012、AP_large = 0.7386，小目標與大目標差距 0.2823，等於量化了「226 × 226、sub-20px 缺陷」這個難度的實際代價（來源：`inference/infer/class_names.json`）。
 - **確認推論決定性**： seeds 0/1/2 在 `cudnn.deterministic=True` 下三次重評的 std = 0、95% CI 收斂為 0（t 臨界值 4.303），代表「釋出權重＋推論端」完全可重複，而非僥倖的一次結果（來源：`inference/infer/class_names.json` → `multi_seed`、`inference/infer/eval_ci.py`）。
 - **量化誤檢／漏檢傾向**：在 500 張 val 子集、conf = 0.3 的部署導向評估中，漏檢 245 件對誤檢 103 件（FN:FP ≈ 2.38:1），整體 Recall 0.757／Precision 0.881／F1 0.814——此模型目前**偏漏檢**，與「小目標 AP 偏低」互相印證（作者記錄、未經獨立複評；來源：`inference/infer/eval_500.py`、彙總見 `docs/results.md` 3.1）。
-- **公開完整失敗目錄**：11 條替代路徑（SAHI、WBF、5-fold ensemble、NWD／WIoU／MPDIoU／SupCon／VFL 自訂損失、D-FINE-S、DINOv3 LTDETR、蒸餾、嵌入外洩檢測）的實作都留在倉內並附結果與封存原因（來源：`docs/results.md` 4.3、`src/` 對應腳本）。
+- **公開完整失敗目錄**：`docs/notes/02-archived-directions.md` 逐條記錄 **13 項初步測試**（NWD、WIoU v3、MPDIoU、SupCon、768 解析度＋P2 頭、知識蒸餾、Varifocal Loss、SAHI、D-FINE-S、5-fold WBF ensemble、DINOv3 LTDETR，以及 RF-DETR-Small @ ep0 與 RF-DETR-Large @ 512 兩項早期探測），其中 **11 項**列表於 `docs/results.md` 4.3（兩項 RF-DETR 探測已折進成功主線，不重複計入）。全部實作都留在倉內並附初步結果與封存原因（來源：`docs/notes/02-archived-directions.md`、`docs/results.md` 4.3、`src/` 對應腳本）；多數未跑至收斂，**不得引用為「已證明無效」的定論**。至於 `src/evaluation/eval_embedding_leakage.py`，那是量化訓練／驗證近重複的天花板診斷，屬第 4.3 節之外的獨立工具，不計入封存路徑。
 
 ## 3. 架構圖 / Architecture
 
