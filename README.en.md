@@ -114,12 +114,13 @@ Measured on Python 3.12.10, on a **published tree that contains neither the data
 | repo root (training side) | `pytest` | **9 passed** | `tests/test_smoke.py`: nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse`, no Coding Agent files |
 | `inference/` | `cd inference && pytest` | **8 passed** locally, **13** in CI | 8 checks in `inference/tests/test_smoke.py` (including "no hard-coded local user directory"); `test_webapp.py` adds 5 more, whole-file skipped only when flask or flask_socketio is missing |
 | whole tree | `python -m compileall -q .` | **exit 0** | every Python file compiles |
+| whole tree | `python tools/zh_variant_scan.py` | **[OK] no simplified glyphs** | codepoint-by-codepoint Traditional-Chinese gate over every text file (`.md`, `.py`, `.mmd`, `.yml`, `.json`, plus extensionless `.gitignore` / `LICENSE`) |
 
 The two GitHub Actions jobs (defined in `.github/workflows/ci.yml`):
 
 | Job | Name | Dependencies | Contents |
 |---|---|---|---|
-| `core` | core tests (torch-free) | `pytest` only | `compileall` → root `pytest` |
+| `core` | core tests (torch-free) | `pytest` only | `compileall` → root `pytest` → `tools/zh_variant_scan.py` glyph gate |
 | `inference` | inference tests (CPU) | CPU torch, numpy, pillow, requests, flask, flask-socketio | `cd inference && pytest` (including the 5 `test_webapp.py` checks) |
 
 **Skip conditions**: `inference/tests/conftest.py` drops `test_webapp.py` entirely via `collect_ignore_glob` when either flask or flask_socketio cannot be imported; the CI inference job installs both, so those 5 checks really execute there. `webapp/app.py` resolves its SocketIO transport at import time (`_pick_async_mode`), so it imports and serves fine without eventlet — progress events then fall back to HTTP long-polling instead of a WebSocket. Consequently, tests that touch a real model forward pass only run in environments that have **both torch and the weights**; on this published tree (no data, no weights) some inference tests are never reached, and the pass counts above are everything that can execute there.

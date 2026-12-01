@@ -113,12 +113,13 @@ cd .. && pytest               # 訓練端：9 passed（torch-free）
 | 倉根（訓練端） | `pytest` | **9 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse`、無 Coding Agent 檔 |
 | `inference/`（推論端） | `cd inference && pytest` | **8 passed**（本機）／**13 passed**（CI） | `inference/tests/test_smoke.py` 8 項（含「無硬編碼本機使用者目錄」檢查）；`test_webapp.py` 另有 5 項，`flask` 或 `flask_socketio` 缺一即整檔跳過 |
 | 全域 | `python -m compileall -q .` | **exit 0** | 所有 Python 檔案可編譯 |
+| 全域 | `python tools/zh_variant_scan.py` | **[OK] 未發現簡體字形** | 全倉文字檔逐碼位比對簡體專用字形（`.md`／`.py`／`.mmd`／`.yml`／`.json`／無副檔名的 `.gitignore`、`LICENSE`） |
 
 兩條 GitHub Actions job（定義於 `.github/workflows/ci.yml`）：
 
 | Job | 名稱 | 依賴 | 內容 |
 |---|---|---|---|
-| `core` | 核心測試（torch-free） | 只有 `pytest` | `compileall` → 倉根 `pytest` |
+| `core` | 核心測試（torch-free） | 只有 `pytest` | `compileall` → 倉根 `pytest` → `tools/zh_variant_scan.py` 繁體字形閘門 |
 | `inference` | 推論端測試（CPU） | CPU 版 torch、numpy、pillow、requests、flask、flask-socketio | `cd inference && pytest`（含 `test_webapp.py` 5 項） |
 
 **跳過條件**：`inference/tests/conftest.py` 在偵測不到 `flask` 或 `flask_socketio` 任一者時以 `collect_ignore_glob` 整檔略過 `test_webapp.py`；CI 的 inference job 兩者都裝，故該 5 項在 CI 實際執行，本機若只裝核心依賴會少這 5 項。也因此，涉及真實模型前向的測試只會在**同時具備 torch 與權重**的環境執行；在本公開發布樹上（無資料、無權重）部分推論測試不會被實際觸及，上面的 passed 數字是該樹上能被執行的全部測試。

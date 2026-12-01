@@ -27,6 +27,7 @@ pip install -r requirements.txt
 pytest                    # 訓練端：9 passed
 cd inference && pytest    # 推論端：未裝 flask／flask-socketio 時 8 passed（test_webapp.py 由 conftest.py 整檔跳過）；CI 兩者都裝 → 13 passed
 cd .. && python -m compileall -q .   # exit 0 = 全部 .py 語法可編譯
+python tools/zh_variant_scan.py      # 繁體字形閘門：預期 [OK] 未發現簡體字形，命中即 exit 1
 ```
 
 ## 1. 取得資料 / Get the Dataset
@@ -275,7 +276,7 @@ docker run --rm --gpus all -p 5000:5000 -e WEBAPP_WEIGHTS=/app/infer/checkpoint_
 | `tests/test_smoke.py`（倉根） | **9 項** torch-free 結構測試：類別清單與順序、說明齊全、`src/evaluation/eval_rfdetr_pth.py` 與 `inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、全部 `.py` 可通過 `ast.parse`、推論目錄單一權威路徑、倉內無 Coding Agent 檔 |
 | `inference/tests/test_smoke.py` | **8 項**：`class_names.json` 為 9 類、`config_webapp.py` 常數齊全、`eval_val.py`／`eval_ci.py` 有 `--val-dir`、`infer.py` 有 `--nms-iou`、類別不可寫死（需讀 `class_names.json`）、**.py 內無硬編碼本機使用者目錄**、全檔語法檢查 |
 | `inference/tests/test_webapp.py` | **5 項**：`/health` 503→200、`/upload` 400／空檔 400、限流 429；以 `unittest.mock` 假裝 pipeline，**未裝 flask 或 flask_socketio 時由 `inference/tests/conftest.py` 的 `collect_ignore_glob` 整檔排除**（本機未裝兩者時實測 8 passed；CI 的 inference job 兩者都裝，因此該處為 13 passed） |
-| `.github/workflows/ci.yml` | job `core`：只裝 `pytest`，跑 `python -m compileall -q .` + 倉根 `pytest`（不裝 torch）。job `inference`：裝 CPU 版 torch 與 `pytest numpy pillow requests flask flask-socketio` 後，在 `inference/` 目錄跑 `pytest`（含 `test_webapp.py` 5 項，走 threading 退回模式） |
+| `.github/workflows/ci.yml` | job `core`：只裝 `pytest`，跑 `python -m compileall -q .` + 倉根 `pytest` + `python tools/zh_variant_scan.py`（繁體字形閘門，掃全倉文字檔，命中簡體專用字形即 exit 1；不裝 torch）。job `inference`：裝 CPU 版 torch 與 `pytest numpy pillow requests flask flask-socketio` 後，在 `inference/` 目錄跑 `pytest`（含 `test_webapp.py` 5 項，走 threading 退回模式） |
 
 實測基準（綁定 Python 3.12.10、在不含資料與權重的公開發布樹上）：倉根 `pytest` → **9 passed**；`cd inference && pytest` → **8 passed**。兩個 smoke suite 都只做檔案層檢查（讀 JSON、讀原始檔字串、`ast.parse`），**不會 import 任何模型程式**，這是它們能在無 torch 環境通過的原因；真正的推論與評估路徑只有在你裝好 `inference/infer/requirements.txt` 並放入權重之後才會被觸及。
 
