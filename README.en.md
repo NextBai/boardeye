@@ -12,7 +12,7 @@
 
 ## 1. Abstract
 
-Visual inspection of PCB production lines still leans on human judgement or on detectors that need a post-hoc NMS stage, and on 226 × 226 industrial frames defects are frequently smaller than 20 pixels while the nine classes are badly unbalanced — the validation split carries between 169 and 929 GT boxes per class, a 5.5× spread (source: `docs/results.md` §2) — which makes recall and localisation hard to hold at the same time. This repository fine-tunes **RF-DETR-Large** (DINOv2 ViT-L backbone + LW-DETR encoder–decoder, end-to-end and NMS-free) on the public **DsPCBSD+** dataset through a three-stage relay (v8 → v9 → v11a, ten logged epochs; source: `docs/results.md` §4.1), reaching **mAP@0.5:0.95 = 0.5397 and mAP@0.5 = 0.8677** measured with pycocotools on **2,051 validation images / 4,092 GT boxes** (source: `inference/infer/class_names.json`), and publishes the archived alternative paths together with the ceiling judgement, so the reader sees the whole decision process rather than only the best single number.
+Visual inspection of PCB production lines still leans on human judgement or on detectors that need a post-hoc NMS stage, and on 226 × 226 industrial frames defects are frequently smaller than 20 pixels while the nine classes are badly unbalanced — the validation split carries between 169 and 929 GT boxes per class, a 5.5× spread (source: `docs/results.md` §2) — which makes recall and localisation hard to hold at the same time. This repository fine-tunes **RF-DETR-Large** (DINOv2 ViT-L backbone + LW-DETR encoder–decoder, 640 × 640 input, end-to-end and NMS-free) on the public **DsPCBSD+** dataset through a three-stage relay (v8 → v9 → v11a, ten logged epochs; source: `docs/results.md` §4.1), reaching **mAP@0.5:0.95 = 0.5397 and mAP@0.5 = 0.8677** measured with pycocotools on **2,051 validation images / 4,092 GT boxes** (source: `inference/infer/class_names.json`), and publishes the archived alternative paths together with the ceiling judgement, so the reader sees the whole decision process rather than only the best single number.
 
 ## 2. Key Results
 
@@ -188,9 +188,21 @@ Please also cite and attribute the upstream dataset (a CC BY 4.0 obligation):
 }
 ```
 
+Please also cite the upstream detector (this repository trains and evaluates with `rfdetr==1.8.3`, starting from `Roboflow/rf-detr-large`):
+
+```bibtex
+@article{robinson2025rfdetr,
+  title   = {RF-DETR: Neural Architecture Search for Real-Time Detection Transformers},
+  author  = {Robinson, Isaac and Robicheaux, Peter and Popov, Matvei and Ramanan, Deva and Peri, Neehar},
+  journal = {arXiv preprint arXiv:2511.09554},
+  year    = {2025},
+  note    = {Accepted at ICLR 2026; upstream model and package are Apache-2.0}
+}
+```
+
 Full author list and download provenance for the dataset entry: `docs/dataset-sources.md` §7.
 
-**Authorship note**: this repository is the model-side deliverable of a team course project in an electrical-engineering / computer-science context. The author's role covered model selection, the three-stage training relay, the evaluation protocol and the accompanying tooling, and that is what is recorded here; the remaining parts of the project were carried out by collaborators and are neither described nor claimed by this repository. The upstream dataset and the upstream baselines (Co-DETR, YOLOv6-L6) are the work of Lv et al. (2024) — this repository cites them and did not take part in their development. No competition or award result is claimed for this repository. A small amount of internal preparation tooling used during development is intentionally excluded from the public repository.
+**Authorship note**: this repository is the model-side deliverable of a team course project in an electrical-engineering / computer-science context. The author's role covered model selection, the three-stage training relay, the evaluation protocol and the accompanying tooling, and that is what is recorded here; the remaining parts of the project were carried out by collaborators and are neither described nor claimed by this repository. The upstream dataset and the upstream baselines (Co-DETR, YOLOv6-L6) are the work of Lv et al. (2024), and the upstream detector RF-DETR is the work of Robinson et al. (2025) / Roboflow — this repository uses and cites both and did not take part in their development. No competition or award result is claimed for this repository. A small amount of internal preparation tooling used during development is intentionally excluded from the public repository.
 
 **License**: the code is released under the [MIT License](LICENSE); the data and weights remain subject to their own upstream terms (see `docs/dataset-sources.md`).
 

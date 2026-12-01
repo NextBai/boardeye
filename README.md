@@ -12,7 +12,7 @@
 
 ## 1. 摘要 / Abstract
 
-PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 5.5 倍（驗證集每類 169–929 個框，來源：`docs/results.md` 2），讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上封存替代路徑清單（13 項初步測試，其中 11 項列表於 `docs/results.md` 4.3）與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
+PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的偵測器，而在 226 × 226 的小型工業影像上，缺陷常少於 20 像素、類別落差達 5.5 倍（驗證集每類 169–929 個框，來源：`docs/results.md` 2），讓一般偵測器難以兼顧召回率與定位精度。本倉把 **RF-DETR-Large**（DINOv2 ViT-L 骨幹＋LW-DETR 編解碼器、640 × 640 輸入、端到端免 NMS）在公開資料集 **DsPCBSD+** 上做三階段接力微調（v8 → v9 → v11a，共 10 個有效 epoch），以 pycocotools 在 **2,051 張驗證影像／4,092 個 GT 框**上重評得到 **mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677**（來源：`inference/infer/class_names.json`），並附上封存替代路徑清單（13 項初步測試，其中 11 項列表於 `docs/results.md` 4.3）與天花板判定，讓讀者看到完整決策過程而不只是最好的一個數字。
 
 ## 2. 重點成果 / Key Results
 
@@ -187,7 +187,19 @@ pcb-defect-detection/
 }
 ```
 
-**作者角色說明**：本倉是電機／資訊領域團隊課程專題的模型端產出。作者負責的範圍是模型選型、三階段訓練接力、評估協定與配套工具，倉內記錄也僅限於這一部分；專題的其他部分由其他組員完成，本倉不描述、也不代為宣稱。上游資料集與上游基準（Co-DETR、YOLOv6-L6）屬 Lv et al. (2024) 的工作，本倉僅引用而未參與其開發。本倉不宣稱任何競賽或獲獎結果。開發期間使用的部分內部準備工具刻意不納入公開倉。
+同時請引用上游偵測器（本倉以 `rfdetr==1.8.3` 訓練與評估，權重起點為 `Roboflow/rf-detr-large`）：
+
+```bibtex
+@article{robinson2025rfdetr,
+  title   = {RF-DETR: Neural Architecture Search for Real-Time Detection Transformers},
+  author  = {Robinson, Isaac and Robicheaux, Peter and Popov, Matvei and Ramanan, Deva and Peri, Neehar},
+  journal = {arXiv preprint arXiv:2511.09554},
+  year    = {2025},
+  note    = {ICLR 2026 接收；上游模型與套件為 Apache-2.0}
+}
+```
+
+**作者角色說明**：本倉是電機／資訊領域團隊課程專題的模型端產出。作者負責的範圍是模型選型、三階段訓練接力、評估協定與配套工具，倉內記錄也僅限於這一部分；專題的其他部分由其他組員完成，本倉不描述、也不代為宣稱。上游資料集與上游基準（Co-DETR、YOLOv6-L6）屬 Lv et al. (2024) 的工作，上游偵測器 RF-DETR 屬 Robinson et al. (2025)／Roboflow 的工作，本倉僅使用與引用、未參與其開發。本倉不宣稱任何競賽或獲獎結果。開發期間使用的部分內部準備工具刻意不納入公開倉。
 
 **授權**：程式碼採用 [MIT License](LICENSE)；資料與權重各自受上游條款約束（見 `docs/dataset-sources.md`）。
 
