@@ -19,7 +19,7 @@ Visual inspection of PCB production lines still leans on human judgement or on d
 - **Delivers nine-class end-to-end detection**: mAP@0.5:0.95 = 0.5397, mAP@0.5 = 0.8677, mAP@0.75 = 0.5710 under the pycocotools protocol (IoU 0.50:0.95, `maxDets=100`, 9 classes) over the DsPCBSD+ validation split of 2,051 images and 4,092 GT boxes (source: `inference/infer/class_names.json`; protocol defined in `inference/infer/eval_val.py`).
 - **Quantifies the small-defect penalty**: AP_small = 0.4563, AP_medium = 0.6012, AP_large = 0.7386, a 0.2823 gap that measures exactly what "226 × 226, sub-20 px defects" costs (source: `inference/infer/class_names.json`).
 - **Establishes inference determinism**: re-evaluation across seeds 0/1/2 with `cudnn.deterministic=True` yields std = 0 and a 95 % CI collapsing to 0 (t critical value 4.303), so the released weights plus inference path are reproducible rather than a lucky single run (source: `inference/infer/class_names.json` → `multi_seed`, `inference/infer/eval_ci.py`).
-- **Measures the miss-vs-false-alarm tendency**: on a 500-image validation subset at conf = 0.3 the deployment-oriented evaluation records 245 missed defects against 103 false positives (FN:FP ≈ 2.38:1), with overall Recall 0.757 / Precision 0.881 / F1 0.814 — the model is currently **miss-dominant**, consistent with the low AP_small (author-recorded, not independently re-reviewed; source: `infer/eval_500.py`, aggregated in `docs/results.md` §3.1).
+- **Measures the miss-vs-false-alarm tendency**: on a 500-image validation subset at conf = 0.3 the deployment-oriented evaluation records 245 missed defects against 103 false positives (FN:FP ≈ 2.38:1), with overall Recall 0.757 / Precision 0.881 / F1 0.814 — the model is currently **miss-dominant**, consistent with the low AP_small (author-recorded, not independently re-reviewed; source: `inference/infer/eval_500.py`, aggregated in `docs/results.md` §3.1).
 - **Publishes the failure catalogue**: implementations of every archived path (SAHI, WBF, 5-fold ensemble, NWD/WIoU/MPDIoU/SupCon/VFL custom losses, 768-resolution P2 head, D-FINE-S, DINOv3 LTDETR, distillation, embedding-leakage probing) remain in the repository together with their preliminary results and archival reasons. Eleven of them are tabled in `docs/results.md` §4.3 and thirteen are listed in `docs/notes/02-archived-directions.md`; the difference is the two early RF-DETR probes (RF-DETR-S at epoch 0, RF-DETR-L at epoch 1) that were stopped before convergence and appear only in the notes.
 
 ## 3. Architecture
@@ -150,8 +150,7 @@ pcb-defect-detection/
 │   ├── fix_ann_filenames.py # COCO file_name prefix repair (mandatory step)
 │   ├── parse_metrics.py     # metrics.csv -> compact epoch table
 │   └── watchdog_rfdetr.py   # long-run supervisor
-├── infer/                   # early CLI beside the training project + 500-image deployment evaluation
-├── inference/               # inference deliverable: infer/ (CLI + evaluation protocol) and webapp/ (local demo)
+├── inference/               # inference deliverable: infer/ (CLI + evaluation protocol + 500-image deployment sweep)
 ├── tests/                   # torch-free root suite (7 checks)
 ├── docs/                    # architecture / results / reproduction / dataset-sources
 ├── .github/workflows/ci.yml # two jobs: core (torch-free) + inference (CPU)

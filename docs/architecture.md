@@ -9,8 +9,7 @@
 | 分區 | 相對路徑 | 依賴 | 職責 |
 |---|---|---|---|
 | 訓練端（核心） | `src/`、`tests/`、`pytest.ini`、`requirements.txt` | torch / rfdetr / ultralytics（測試**不需要**） | 資料前處理、模型訓練、評估工具、自訂損失、圖表重產 |
-| 訓練端附錄 | `infer/`（倉根） | rfdetr（測試不需要） | 訓練專案旁側的獨立 CLI 推論腳本 + 500 圖部署評估 |
-| 推論端 | `inference/`（`infer/` + `webapp/` + `tests/`） | 版本**釘死**：`rfdetr==1.8.3`、`torch==2.11.0`（`inference/infer/requirements.txt`） | 可部署推論包 + 本機 WebAPP 展示 |
+| 推論端 | `inference/`（`inference/infer/` + `webapp/` + `tests/`） | 版本**釘死**：`rfdetr==1.8.3`、`torch==2.11.0`（`inference/infer/requirements.txt`） | 可部署推論包 + 本機 WebAPP 展示 |
 | 容器 | `Dockerfile`（訓練）、`inference/Dockerfile`（推論） | `nvidia/cuda:12.8.0-runtime-ubuntu24.04` + Python 3.12 | CUDA 環境打包 |
 
 ## 2. 端到端資料流 / End-to-End Flow
@@ -47,12 +46,12 @@ flowchart LR
 
 | 層 | 內容 | 倉內證據 |
 |---|---|---|
-| Backbone | DINOv2 ViT-L（網際網路規模預訓練），**權重全數保留** | `src/training/train_rfdetr.py` docstring；`infer/class_names.json` → `model: RF-DETR-Large` |
+| Backbone | DINOv2 ViT-L（網際網路規模預訓練），**權重全數保留** | `src/training/train_rfdetr.py` docstring；`inference/infer/class_names.json` → `model: RF-DETR-Large` |
 | Encoder–Decoder | LW-DETR 架構（RF-DETR 實作） | `requirements.txt` / `inference/infer/requirements.txt` 的 `rfdetr` |
 | Matching | 二分圖 one-to-one 匹配 → **端到端免 NMS** | `inference/infer/infer.py`：僅傳 `threshold=conf`，無 IoU 抑制程式碼（見 `docs/results.md` 第 6 節） |
-| Head | 偵測頭由 COCO 90 類**重初始化**為 PCB 9 類 | `infer/infer.py` docstring（`RFDETRLarge(pretrain_weights=…)` 處理 head mismatch） |
-| 輸入 | 640 × 640（原圖 226 × 226） | `infer/class_names.json` → `input_resolution`；`--resolution` 引數 |
-| 輸出 | 每張圖的框集合（xywh + score + category_id），類序固定 `SH, SP, SC, OP, MB, HB, CS, CFO, BMFO` | `infer/class_names.json`、`inference/infer/class_names.json`、`src/data/yolo2coco.py` 的 `NAMES` |
+| Head | 偵測頭由 COCO 90 類**重初始化**為 PCB 9 類 | `inference/infer/infer.py` docstring（`RFDETRLarge(pretrain_weights=…)` 處理 head mismatch） |
+| 輸入 | 640 × 640（原圖 226 × 226） | `inference/infer/class_names.json` → `input_resolution`；`--resolution` 引數 |
+| 輸出 | 每張圖的框集合（xywh + score + category_id），類序固定 `SH, SP, SC, OP, MB, HB, CS, CFO, BMFO` | `inference/infer/class_names.json`、`src/data/yolo2coco.py` 的 `NAMES` |
 | 訓練設定 | AdamW、bf16 mixed precision、effective batch 16、逐階段 resume `checkpoint_best_ema.pth` | `src/training/train_rfdetr.py`（`batch`／`grad-accum`／`lr`／`resume`） |
 
 **為何是最終配方**：`src/training/` 同時保留被封存的替代架構——`train.py`（YOLO26x + 自訂損失注入）、`train_dfine.py`（D-FINE-S）、`train_dinov3_pcb.py`／`train_dinov3_pcb_v2.py`（LightlyTrain DINOv3 LTDETR）。這些不是殘渣，而是 12 條路徑對照組的可執行證據（結果見 `docs/results.md` 第 4 節）。
@@ -91,7 +90,7 @@ flowchart LR
 5. `_detection_to_dict()` — 只做一次 GPU→CPU 同步、cls_id 邊界檢查、w/h 為 0 時的處理、score 保留。
 6. 產物 —`to_coco_format()` → `predictions.json`（`images[] / categories[] / annotations[]`，bbox 為 xywh + `score`）；`draw_boxes()` → `annotated/*.png`（Okabe-Ito 色盲安全的 9 色調色盤，標籤畫在框上方避免裁切）。
 
-`infer/predictions.json` 是**一張真實 226×226 val 影像的輸出範例**（1 張圖、2 個 MB 類偵測、score 0.8193／0.7480），留在倉裡當下線格式說明。
+`inference/infer/predictions.json` 是**一張真實 226×226 val 影像的輸出範例**（1 張圖、2 個 MB 類偵測、score 0.8193／0.7480），留在倉裡當下線格式說明。
 
 CLI 選項與預設值見 `inference/infer/README.md`（`--conf 0.3` 為推薦工作點，與 `class_names.json` 的 `recommended_conf_threshold` 一致）。
 
@@ -114,7 +113,7 @@ CLI 選項與預設值見 `inference/infer/README.md`（`--conf 0.3` 為推薦�
 
 | 套件 | 指令 | 涵蓋 |
 |---|---|---|
-| 訓練端（torch-free） | 倉根 `pytest` → **7 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、`eval_rfdetr_pth.py`／`infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、**全部 .py 可通過 `ast.parse`**（含 webapp） |
+| 訓練端（torch-free） | 倉根 `pytest` → **7 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、`eval_rfdetr_pth.py`／`inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、**全部 .py 可通過 `ast.parse`**（含 webapp） |
 | 推論端 | `cd inference && pytest` → **8 passed** | `inference/tests/test_smoke.py`（8 項）：class_names 9 類、`config_webapp.py` 常數齊全、`eval_val.py`／`eval_ci.py` 有 `--val-dir`、`infer.py` 有 `--nms-iou`、類別不寫死（需引用 `class_names.json`）、**.py 內無硬編碼本機使用者目錄**、全檔語法檢查（以上 8 項即實測 passed 數）；另 `test_webapp.py` 有 5 項（見下） |
 | WebAPP 端點 | 需 flask **與** flask-socketio | `test_webapp.py` 以 `unittest.mock` 假 pipeline 測 `/health` 503／200、`/upload` 400／空檔 400、限流 429；兩者缺一即由 `inference/tests/conftest.py` 整檔跳過（`collect_ignore_glob`）。CI 的 inference job 兩個都裝，因此這 5 項在 CI 實際執行並走 threading 退回模式 |
 
@@ -122,13 +121,12 @@ CI 的兩個 job 差別、以及「為何發布樹上部分測試不會執行」
 
 ## 8. 已知架構債 / Known Debt（刻意保留並記錄）
 
-1. **`infer/` 存在兩份**（倉根與 `inference/infer/`）：倉根版是訓練專案旁的早期 CLI（含 `eval_500.py`），`inference/` 版是加固後的部署包（串流 generator、批次、robust per-image、釘死版本）。兩者的 `class_names.json` 指標欄位也不相同（訓練迴路 vs pycocotools 重評）。合併前請以 `inference/` 版為準。
-2. **`--nms-iou` 為 no-op 參數**（保留因測試斷言其存在）——見 `docs/results.md` 第 6 節。
-3. **`class_names.json` 的 `class_descriptions` 與上游論文定義有落差**——見 `docs/dataset-sources.md` 第 6 節。
-4. **Windows 專屬 workaround 散布於碼**：`tensorboard=False`、`progress_bar="tqdm"`（避 rich cp950 崩潰）、`sys.stdout.reconfigure(encoding="utf-8")`。這些在 Linux CI 上非必需，但保留了當時的真實約束。
+1. **`--nms-iou` 為 no-op 參數**（保留因測試斷言其存在）——見 `docs/results.md` 第 6 節。
+2. **`class_names.json` 的 `class_descriptions` 與上游論文定義有落差**——見 `docs/dataset-sources.md` 第 6 節。
+3. **Windows 專屬 workaround 散布於碼**：`tensorboard=False`、`progress_bar="tqdm"`（避 rich cp950 崩潰）、`sys.stdout.reconfigure(encoding="utf-8")`。這些在 Linux CI 上非必需，但保留了當時的真實約束。
 
 ---
 
 ## English summary
 
-The repository ships two coupled artifacts. The **training side** (`src/`) is a full research pipeline: `src/data/augment.py` rebalances DsPCBSD+ with a rarest-first running-counter copy-paste scheme plus per-paste CLAHE/gamma/noise, keeping validation images original-only; `src/data/yolo2coco.py` and `yolo_to_coco_dataset()` inside `src/training/train_rfdetr.py` emit the Roboflow-COCO layout RF-DETR expects; `src/training/` retains every abandoned branch (YOLO26x with NWD/WIoU/MPDIoU/SupCon/VFL injected losses, D-FINE-S, DINOv3 LTDETR) so the eleven-path archived-ablation table remains executable rather than anecdotal. The detector itself is RF-DETR-Large: a DINOv2 ViT-L backbone carried over intact, an LW-DETR encoder–decoder, one-to-one Hungarian matching (hence **no NMS anywhere in the shipped path**), and a detection head re-initialised from COCO's 90 classes down to the 9 PCB classes at 640×640 input. The **inference side** (`inference/`) is the hardened deployable: `infer.py` reads classes exclusively from `class_names.json`, globs seven extensions recursively, loads the checkpoint via `RFDETRLarge(pretrain_weights=…)` with `optimize_for_inference(fp16, batch_size)`, and drives a generator-based streaming loop that strips the compiled model for the short final batch and isolates per-image failures; it emits COCO-format `predictions.json` (a real one-image example is kept at `infer/predictions.json`) and Okabe-Ito colour-blind-safe annotated PNGs. `inference/infer/eval_val.py` + `eval_ci.py` are the authoritative measurement path (pycocotools, `--conf 0.001`, seeds 0/1/2 with `cudnn.deterministic=True`). The optional demo is a single-worker Flask + SocketIO workbench (eventlet when installed, threading long-polling otherwise) with one shared, pre-warmed model instance behind a job lock, in-memory temporary uploads only (results return as base64 data URLs, never written to a served path), 16 MB body limit, per-IP 5 req/min token bucket, same-origin CORS default, locally vendored socket.io client, and a nine-geometric-stamp UI where every box is a focusable button. Tests are deliberately torch-free (7 training-side at the repo root, 8 inference smoke checks, plus 5 webapp checks that `conftest.py` drops only when flask or flask_socketio is missing — the CI inference job installs both, so all 13 run there), and the four pieces of known debt — duplicate `infer/` trees, the no-op `--nms-iou`, the class-description drift against the upstream paper, and the Windows-specific workarounds — are documented instead of quietly removed.
+The repository ships two coupled artifacts. The **training side** (`src/`) is a full research pipeline: `src/data/augment.py` rebalances DsPCBSD+ with a rarest-first running-counter copy-paste scheme plus per-paste CLAHE/gamma/noise, keeping validation images original-only; `src/data/yolo2coco.py` and `yolo_to_coco_dataset()` inside `src/training/train_rfdetr.py` emit the Roboflow-COCO layout RF-DETR expects; `src/training/` retains every abandoned branch (YOLO26x with NWD/WIoU/MPDIoU/SupCon/VFL injected losses, D-FINE-S, DINOv3 LTDETR) so the eleven-path archived-ablation table remains executable rather than anecdotal. The detector itself is RF-DETR-Large: a DINOv2 ViT-L backbone carried over intact, an LW-DETR encoder–decoder, one-to-one Hungarian matching (hence **no NMS anywhere in the shipped path**), and a detection head re-initialised from COCO's 90 classes down to the 9 PCB classes at 640×640 input. The **inference side** (`inference/`) is the hardened deployable: `infer.py` reads classes exclusively from `class_names.json`, globs seven extensions recursively, loads the checkpoint via `RFDETRLarge(pretrain_weights=…)` with `optimize_for_inference(fp16, batch_size)`, and drives a generator-based streaming loop that strips the compiled model for the short final batch and isolates per-image failures; it emits COCO-format `predictions.json` (a real one-image example is kept at `inference/infer/predictions.json`) and Okabe-Ito colour-blind-safe annotated PNGs. `inference/infer/eval_val.py` + `eval_ci.py` are the authoritative measurement path (pycocotools, `--conf 0.001`, seeds 0/1/2 with `cudnn.deterministic=True`). The optional demo is a single-worker Flask + SocketIO workbench (eventlet when installed, threading long-polling otherwise) with one shared, pre-warmed model instance behind a job lock, in-memory temporary uploads only (results return as base64 data URLs, never written to a served path), 16 MB body limit, per-IP 5 req/min token bucket, same-origin CORS default, locally vendored socket.io client, and a nine-geometric-stamp UI where every box is a focusable button. Tests are deliberately torch-free (7 training-side at the repo root, 8 inference smoke checks, plus 5 webapp checks that `conftest.py` drops only when flask or flask_socketio is missing — the CI inference job installs both, so all 13 run there), and the three pieces of known debt — the no-op `--nms-iou`, the class-description drift against the upstream paper, and the Windows-specific workarounds — are documented instead of quietly removed.

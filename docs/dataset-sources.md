@@ -124,7 +124,7 @@ data/
 
 ## 6. 類別定義對照（重要差異，請先讀）
 
-上游論文按「成因／位置／形態」定義 9 類；本倉兩個 `class_names.json` 所寫的英文說明**與上游定義不完全一致**。類別**代碼與順序**（checkpoint 輸出索引所依據者）為 `SH, SP, SC, OP, MB, HB, CS, CFO, BMFO`，此順序在 `infer/class_names.json`、`inference/infer/class_names.json`、`src/data/yolo2coco.py` 三處一致；但說明文字請以下表左欄為準。
+上游論文按「成因／位置／形態」定義 9 類；本倉兩個 `class_names.json` 所寫的英文說明**與上游定義不完全一致**。類別**代碼與順序**（checkpoint 輸出索引所依據者）為 `SH, SP, SC, OP, MB, HB, CS, CFO, BMFO`，此順序在 `inference/infer/class_names.json`、`inference/infer/class_names.json`、`src/data/yolo2coco.py` 三處一致；但說明文字請以下表左欄為準。
 
 | 代碼 | 上游 DsPCBSD+ 定義（建議採用） | 本倉 `class_names.json` 現有說明 |
 |---|---|---|
@@ -164,4 +164,4 @@ data/
 ## 8. Open questions / 仍需人工確認
 
 1. 若你改由 Kaggle 鏡像取得資料，請補填該頁面的授權標示，並確認 zip 內容與 Figshare `MD5 508334b65bdaea7336f4c1b5d5a80a81` 一致。
-2. 第 6 節的說明文字落差需由作者確認當初 LabelImg 專案的類別命名依據，再決定是否修正 `infer/class_names.json` 與 `inference/infer/class_names.json` 的 `class_descriptions`。
+2. 第 6 節的說明文字落差需由作者確認當初 LabelImg 專案的類別命名依據，再決定是否修正 `inference/infer/class_names.json` 與 `inference/infer/class_names.json` 的 `class_descriptions`。

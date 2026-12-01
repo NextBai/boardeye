@@ -12,7 +12,7 @@
 | CUDA | 容器基底 `nvidia/cuda:12.8.0-runtime-ubuntu24.04` | `Dockerfile` |
 | 訓練端依賴 | `rfdetr>=1.8.0`、`torch>=2.6.0`、`ultralytics>=8.3.0`、`pycocotools>=2.0.7` 等 | `requirements.txt` |
 | 推論端依賴 | **釘死** `rfdetr==1.8.3`、`torch==2.11.0`、`torchvision==0.26.0`、`supervision==0.29.1`、`Pillow==12.2.0`、`pycocotools==2.0.7`、`tqdm==4.68.3`（完整清單以該檔為準） | `inference/infer/requirements.txt`（附註：rfdetr 1.8.x → 2.x 曾破壞 `predict()` 回傳形狀與類別頭重載） |
-| WebAPP 依賴 | 同一份 `inference/infer/requirements.txt` 的 WebAPP 區塊釘死 Flask 3.0.3、SocketIO 前端 5.3.7、`eventlet==0.36.1`、`python-socketio==5.11.3`、`python-engineio==4.10.1`（套件全名請直接看該檔）。另有 `inference/requirements_webapp.txt`，內容為 `-r ../infer/requirements.txt`、`flask>=3.0`、`flask-socketio>=5.3`、`pillow>=10.0`、`eventlet>=0.36`，屬寬鬆版。注意 `-r` 指的是倉根 `infer/requirements.txt`，該檔不含 eventlet，所以即時串流的伺服器要靠本檔這一條；缺它時 `webapp/app.py` 退回 threading 長輪詢 | `inference/infer/requirements.txt`、`inference/requirements_webapp.txt` |
+| WebAPP 依賴 | 同一份 `inference/infer/requirements.txt` 的 WebAPP 區塊釘死 Flask 3.0.3、SocketIO 前端 5.3.7、`eventlet==0.36.1`、`python-socketio==5.11.3`、`python-engineio==4.10.1`（套件全名請直接看該檔）。另有 `inference/requirements_webapp.txt`，內容為 `-r ../infer/requirements.txt`、`flask>=3.0`、`flask-socketio>=5.3`、`pillow>=10.0`、`eventlet>=0.36`，屬寬鬆版。注意 `-r` 指的是倉根 `inference/infer/requirements.txt`，該檔不含 eventlet，所以即時串流的伺服器要靠本檔這一條；缺它時 `webapp/app.py` 退回 threading 長輪詢 | `inference/infer/requirements.txt`、`inference/requirements_webapp.txt` |
 
 ```bash
 git clone https://github.com/NextBai/pcb-defect-detection.git
@@ -119,7 +119,7 @@ python src/training/train_rfdetr.py \
 | 設定 | 值 | 證據 |
 |---|---|---|
 | 模型尺寸 | `--model RFDETRLarge`（choices：`RFDETRNano`／`RFDETRSmall`／`RFDETRMedium`／`RFDETRLarge`；腳本預設 `RFDETRSmall`） | `src/training/train_rfdetr.py` `argparse` |
-| 輸入解析度 | 640（腳本預設 512，本配方覆寫為 640） | `infer/class_names.json` → `input_resolution: 640`；`--resolution` |
+| 輸入解析度 | 640（腳本預設 512，本配方覆寫為 640） | `inference/infer/class_names.json` → `input_resolution: 640`；`--resolution` |
 | 有效批次 | 4 × 4 = 16 | `--batch`／`--grad-accum` 預設值 |
 | 每 epoch 步數 | 748（= 訓練影像 11,972 ÷ 有效 batch 16，無條件捨去） | 影像數出自 `src/data/yolo2coco.py` docstring；batch 出自 `src/training/train_rfdetr.py` |
 | 學習率排程 | 1e-4 → 1e-4 → 5e-5 | 逐 epoch 表見 `docs/results.md` 4.1（C 級作者紀錄；run 目錄名 `v11a_lrl` 即「lower lr」） |
@@ -155,7 +155,7 @@ python eval_val.py --weights checkpoint_best_ema.pth \
   --batch-size 16 --conf 0.001 --dtype fp16 --output eval_results.json
 ```
 
-- **為何要 `cd inference/infer`**：`eval_val.py` 以頂層模組方式 `import infer as infer_mod` 再呼叫 `infer_mod.load_model()`。在 `inference/infer/` 下直接跑腳本時 `sys.path[0]` 就是該目錄，`import infer` 解到 `inference/infer/infer.py`（模組），一切正常；若改在 `inference/` 用 `python -m infer.eval_val`，`import infer` 會解到 `inference/infer/` 這個**套件**（其 `__init__.py` 只有一行文件字串、不轉出任何符號），隨即在 `load_model` 處 `AttributeError`。`inference/infer/class_names.json` 記錄的 `evaluation_command` 同樣以「在 `infer/` 目錄裡跑」為前提。
+- **為何要 `cd inference/infer`**：`eval_val.py` 以頂層模組方式 `import infer as infer_mod` 再呼叫 `infer_mod.load_model()`。在 `inference/infer/` 下直接跑腳本時 `sys.path[0]` 就是該目錄，`import infer` 解到 `inference/infer/infer.py`（模組），一切正常；若改在 `inference/` 用 `python -m infer.eval_val`，`import infer` 會解到 `inference/infer/` 這個**套件**（其 `__init__.py` 只有一行文件字串、不轉出任何符號），隨即在 `load_model` 處 `AttributeError`。`inference/infer/class_names.json` 記錄的 `evaluation_command` 同樣以「在 `inference/infer/` 目錄裡跑」為前提。
 - `--val-dir` 的 argparse 預設**不是**倉內相對路徑，而是 `<倉庫根的上一層>/PCB Detect/data/coco_rfdetr/DsPCBSD+_coco_rfdetr/valid`（`eval_val.py` 以 `Path(__file__).resolve().parent.parent.parent` 拼上一個 sibling 目錄名）。clone 出來單獨用這個倉時該路徑必然不存在，**因此 `--val-dir` 要每次顯式給定**。目錄需同時含 `_annotations.coco.json` 與 `images/`，且 `file_name` 已帶 `images/` 前綴（第 2.2 節）。
 - 內部走 pycocotools `COCOeval(iouType="bbox")` → IoU 0.50:0.95、步距 0.05、9 類、`maxDets=100`，並輸出 AP_small／medium／large 與 AR@1/10/100。
 - `--conf 0.001` 刻意極低：讓 COCO 的 PR 曲線自己決定工作點，而不是先用閾值截斷。
@@ -195,7 +195,7 @@ python src/parse_metrics.py < runs/rfdetr/rfdetr_l_640_v11a_lrl/metrics.csv
 | `src/evaluation/eval_embedding_leakage.py` | train↔val 近重複檢測 | `--device cpu`、`--topk 3`、`--out runs/detect/embedding_leakage` |
 | `src/data/compare_runs.py` | 跨 run 逐類比較 | `python src/data/compare_runs.py <run1> <run2> ...`（讀 `runs/detect/<name>/per_class.json`） |
 | `src/parse_metrics.py` | `metrics.csv` → 逐 epoch 精簡表 | `python src/parse_metrics.py < runs/rfdetr/<run>/metrics.csv`（讀 stdin，無 argparse） |
-| `infer/eval_500.py` | 500 張 val 子集的部署導向評估（TP／FP／FN、逐類 R／P／F1） | 無 argparse；路徑與 conf 寫死在檔內（說明見 `docs/results.md` 3.1） |
+| `inference/infer/eval_500.py` | 500 張 val 子集的部署導向評估（TP／FP／FN、逐類 R／P／F1） | 無 argparse；路徑與 conf 寫死在檔內（說明見 `docs/results.md` 3.1） |
 | `src/visualization/regen_figures_v10.py` | 由 `metrics.csv` + val GT 重產論文圖表 | 無 argparse；需 `matplotlib`，輸出目錄見檔內常數 |
 
 ## 5. 推論 / Inference
@@ -237,7 +237,7 @@ python infer.py --weights checkpoint_best_ema.pth --input /path/to/images/ \
 `--input` 會遞回收集 7 種副檔名並去重；單張失敗只會回報 `failed` 並寫入空偵測，不會中斷整批。
 CPU 或 macOS 請改用 `--device cpu --dtype fp32`：只有 `device == "cuda"` 且 `dtype == "fp16"` 時才會呼叫 `optimize_for_inference()`，其餘組合走未編譯路徑。
 `--nms-iou 0.7` 保留為相容性參數，**不影響輸出**（RF-DETR 端到端免 NMS，詳見 `docs/results.md` 6）。
-`infer/predictions.json`（倉根那份）是一張 226×226 驗證影像的輸出範例，可直接拿來對照輸出格式。
+`inference/infer/predictions.json`是一張 226×226 驗證影像的輸出範例，可直接拿來對照輸出格式。
 
 ### 5.3 WebAPP 展示台
 
@@ -272,7 +272,7 @@ docker run --rm --gpus all -p 5000:5000 -e WEBAPP_WEIGHTS=/app/infer/checkpoint_
 
 | 位置 | 內容 |
 |---|---|
-| `tests/test_smoke.py`（倉根） | **7 項** torch-free 結構測試：類別清單與順序、說明齊全、`src/evaluation/eval_rfdetr_pth.py` 與 `infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、全部 `.py` 可通過 `ast.parse` |
+| `tests/test_smoke.py`（倉根） | **7 項** torch-free 結構測試：類別清單與順序、說明齊全、`src/evaluation/eval_rfdetr_pth.py` 與 `inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、全部 `.py` 可通過 `ast.parse` |
 | `inference/tests/test_smoke.py` | **8 項**：`class_names.json` 為 9 類、`config_webapp.py` 常數齊全、`eval_val.py`／`eval_ci.py` 有 `--val-dir`、`infer.py` 有 `--nms-iou`、類別不可寫死（需讀 `class_names.json`）、**.py 內無硬編碼本機使用者目錄**、全檔語法檢查 |
 | `inference/tests/test_webapp.py` | **5 項**：`/health` 503→200、`/upload` 400／空檔 400、限流 429；以 `unittest.mock` 假裝 pipeline，**未裝 flask 或 flask_socketio 時由 `inference/tests/conftest.py` 的 `collect_ignore_glob` 整檔排除**（本機未裝兩者時實測 8 passed；CI 的 inference job 兩者都裝，因此該處為 13 passed） |
 | `.github/workflows/ci.yml` | job `core`：只裝 `pytest`，跑 `python -m compileall -q .` + 倉根 `pytest`（不裝 torch）。job `inference`：裝 CPU 版 torch 與 `pytest numpy pillow requests flask flask-socketio` 後，在 `inference/` 目錄跑 `pytest`（含 `test_webapp.py` 5 項，走 threading 退回模式） |
@@ -288,7 +288,7 @@ docker run --rm --gpus all -p 5000:5000 -e WEBAPP_WEIGHTS=/app/infer/checkpoint_
 以下是**倉內沒有東西**的部分。少了這些交代，第 4 節的指令看起來會比實際上更能證明事情。
 
 1. **`eval_results.json`（逐筆評估產物）不在倉內**：`docs/results.md` 第 1 節的 0.5397 由 `inference/infer/class_names.json` 的彙總欄位支持，產生它的協定由 `inference/infer/eval_val.py` 完整定義、可重跑；但當時那一份含逐影像 IoU 的輸出檔沒有隨倉發布（`inference/infer/README.md` 與 `inference/infer/CHECKPOINT.md` 的檔案清單仍列著它，屬舊文案）。因此 0.5397 是**半驗證**：有彙總數字與可重跑的評估器，**沒有**可逐筆對照的原始輸出。要完整驗證，就得照第 4 節自己跑一次並比對你自己的 `eval_results.json`。
-2. **YOLO26x 0.4896 內部基線沒有任何產物**：對應的 `runs/detect/**/results.csv` 已於專案收尾時刪除，`weights/yolo26x.pt` 也不進倉（見 `.gitignore` 與 `docs/results.md` 5）。該數字屬 **C 級作者紀錄**，公開文件不得把它當成已驗證的對照基準，也不得由它衍生出任何「相對進步幅度」的敘述——`infer/class_names.json` 內那欄 YOLO26x 對照已由推論端自行撤回（`inference/infer/class_names.json` → `vs_yolo26x_baseline`）。
+2. **YOLO26x 0.4896 內部基線沒有任何產物**：對應的 `runs/detect/**/results.csv` 已於專案收尾時刪除，`weights/yolo26x.pt` 也不進倉（見 `.gitignore` 與 `docs/results.md` 5）。該數字屬 **C 級作者紀錄**，公開文件不得把它當成已驗證的對照基準，也不得由它衍生出任何「相對進步幅度」的敘述——`inference/infer/class_names.json` 內那欄 YOLO26x 對照已由推論端自行撤回（`inference/infer/class_names.json` → `vs_yolo26x_baseline`）。
 3. **早期被封存的實驗同樣沒有產物**：`docs/notes/02-archived-directions.md` 逐條列了 **13 項**初步測試（NWD、WIoU v3、MPDIoU、SupCon、768 + P2、知識蒸餾、VFL、SAHI、D-FINE-S、5-fold WBF、DINOv3 LTDETR，以及兩項 RF-DETR 尺寸／解析度探測）。`docs/results.md` 4.3 的表格呈現在其中的 11 項（兩項 RF-DETR 早期探測已折進成功主線）。兩者都只有作者自評的數字，**實作在倉、結果不在倉**，且該檔自註「conclusions were premature, not definitively failed」——引用時要連這個限定一起引用，不可寫成「已證明無效」。
 4. **逐 epoch 曲線屬作者紀錄**：`docs/results.md` 4.1／4.2 的表格（含 0.5411 峰值與 v10／v11b／v12 三個單變數探索）出自訓練迴路的 `metrics.csv`，該檔依 `.gitignore` 不在倉內；同一份 CSV 的 v11a 副本掛在 HF 倉，可拿來核對，但它不是端到端重評的替代品。
 5. **多種子的 `std = 0` 不是模型穩定性**：`eval_ci.py` 固定的是**評估端**的種子與 `cudnn.deterministic`，同一支權重跑三次自然同值，CI 因此收斂到 0。訓練端**沒有**固定種子，也沒有跨種子重訓，所以本倉無法給出 mAP 的訓練層級置信區間；EMA 在 ep8–ep10 於 0.5395–0.5411 之間振盪，與該配方聲稱的增益同量級。

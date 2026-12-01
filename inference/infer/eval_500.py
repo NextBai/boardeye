@@ -4,7 +4,7 @@ Uses YOLO-format labels from data/raw/DsPCBSD+/Data_YOLO/labels/val/.
 Runs infer.py logic on N images, then computes class-aware metrics.
 
 Usage:
-  python eval_500.py
+  cd inference/infer && python eval_500.py
 """
 import json
 import random
@@ -22,7 +22,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 # Paths
-PROJECT = Path(__file__).resolve().parent.parent
+PROJECT = Path(__file__).resolve().parents[2]  # inference/infer/ -> repo root
 VAL_IMG_DIR = PROJECT / "data" / "raw" / "DsPCBSD+" / "Data_YOLO" / "images" / "val"
 VAL_LBL_DIR = PROJECT / "data" / "raw" / "DsPCBSD+" / "Data_YOLO" / "labels" / "val"
 WEIGHTS = PROJECT / "results" / "rfdetr" / "rfdetr_l_640_v11a_lrl" / "checkpoint_best_ema.pth"

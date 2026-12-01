@@ -10,7 +10,7 @@
 | **B** | 評估**協定**由本倉程式碼定義（可重跑），但數值留存於未隨倉發布的日誌／輸出檔 | 引用時寫「協定可重現、數值為作者紀錄」 |
 | **C** | 只有作者自評、本倉無法驗證亦無留檔 | 一律寫「作者紀錄（未經獨立複評）」，禁用肯定語氣 |
 
-本倉唯一 A 級指標來源為 `inference/infer/class_names.json`（多 Seeds pycocotools 重評）與 `infer/class_names.json`（訓練迴路 EMA 紀錄）。`results/`、`runs/`、`eval_results*.json`、訓練 `metrics.csv` 均已由 `.gitignore` 排除，**不在倉內**。
+本倉唯一 A 級指標來源為 `inference/infer/class_names.json`（多 Seeds pycocotools 重評）與 `inference/infer/class_names.json`（訓練迴路 EMA 紀錄）。`results/`、`runs/`、`eval_results*.json`、訓練 `metrics.csv` 均已由 `.gitignore` 排除，**不在倉內**。
 
 ---
 
@@ -26,7 +26,7 @@
 | AP_small / medium / large | 0.4563 / 0.6012 / 0.7386 | COCO 面積分級：<32²、32²–96²、>96² |
 | AR@max1 / @10 / @100 | 0.4321 / 0.6589 / 0.6895 | 同 IoU 區間的平均召回 |
 | 評估樣本 | DsPCBSD+ **val** split，**2,051 張影像、4,092 個 GT bbox** | `sota_metrics.evaluated_on`；可由 `eval_val.py` 的 `num_val_images`／`num_val_annotations` 重算 |
-| 推理輸入解析度 | 640 × 640（原圖 226 × 226） | `infer/class_names.json` → `input_resolution` |
+| 推理輸入解析度 | 640 × 640（原圖 226 × 226） | `inference/infer/class_names.json` → `input_resolution` |
 | 抽樣閾值 | `--conf 0.001`（讓 COCO AP 自行排序截斷） | `inference/infer/eval_val.py` argparse 預設 |
 | 推理精度／批次 | FP16、batch 16 | `eval_val.py` 的 `--dtype`／`--batch-size` 預設 |
 | **NMS** | **未套用**（詳見第 6 節） | RF-DETR 為 one-to-one set prediction，端到端免 NMS |
@@ -71,7 +71,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 
 ### 3.1 500 圖抽樣部署評估（B 級協定 + C 級數值）
 
-協定由 `infer/eval_500.py` 完全固定且可重跑：自 2,051 張 val 以 `SEED = 42` 抽 `N_SAMPLES = 500` 張，`CONFIDENCE = 0.3`，TP 判定 `IOU_THRESH = 0.5`。下列數值為**作者紀錄（未經獨立複評）**，其原始輸出 CSV 未隨倉發布。
+協定由 `inference/infer/eval_500.py` 完全固定且可重跑：自 2,051 張 val 以 `SEED = 42` 抽 `N_SAMPLES = 500` 張，`CONFIDENCE = 0.3`，TP 判定 `IOU_THRESH = 0.5`。下列數值為**作者紀錄（未經獨立複評）**，其原始輸出 CSV 未隨倉發布。
 
 | 類別 | GT | Pred | TP | FP | FN | Recall | Precision | F1 |
 |---|---|---|---|---|---|---|---|---|
@@ -92,7 +92,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 - **漏檢集中在小尺寸與形態重疊類**：CS（0.602）、CFO（0.639）、SC（0.662）召回最低；作者以框尺寸分級歸因，指稱其中約 73% 的漏檢來自 sub-20 像素目標在 226×226 → 640×640 重採樣下的框量化誤差（**此比例為作者紀錄，本倉無留存腳本可重算**）。`inference/infer/class_names.json` 的 A 級 `AP_small = 0.4563` vs `AP_large = 0.7386`（相差 0.2823）獨立支持「小目標是瓶頸」的結論。
 - **CS 同時是最低 Precision（0.747）與最低 Recall（0.602）**：代表 CS 不只是漏，還與其他類互誤（CS↔CFO↔SP 的銅面異物／殘銅形態重疊）。
 - **抽樣一致性檢查**：500 圖子集的逐類 GT 佔比（SP 20.6%、HB 18.7%、MB 13.7%…）與第 2 節全 val 分佈（22.7%、14.9%、13.3%）方向一致，顯示該抽樣未偏離整體分佈——可作為「作者紀錄可信度中等」的支持證據，但不能取代全量重評。
-- **conf 掃描的意外結果（作者紀錄，B 級協定）**：`infer/eval_500.py` 的 grid 為 conf ∈ {0.1, 0.3, 0.5} × IoU ∈ {0.3, 0.5}。在 conf 0.10–0.50 之間 P/R/F1 幾乎不變，作者解讀為 RF-DETR 的輸出分數高度集中（多數保留框的 score 已高於 0.5）。若真如此，**conf 在此模型上不是有效的 Recall/FP 工作點旋鈕**，這削弱了「調 conf 就能滿足不同漏檢容忍度」的部署假設。要降低漏檢，需改的是模型／後處理，不是閾值。
+- **conf 掃描的意外結果（作者紀錄，B 級協定）**：`inference/infer/eval_500.py` 的 grid 為 conf ∈ {0.1, 0.3, 0.5} × IoU ∈ {0.3, 0.5}。在 conf 0.10–0.50 之間 P/R/F1 幾乎不變，作者解讀為 RF-DETR 的輸出分數高度集中（多數保留框的 score 已高於 0.5）。若真如此，**conf 在此模型上不是有效的 Recall/FP 工作點旋鈕**，這削弱了「調 conf 就能滿足不同漏檢容忍度」的部署假設。要降低漏檢，需改的是模型／後處理，不是閾值。
 
 ### 3.2 專門的 Recall–FP 工具（協定在倉、產物不在倉）
 
@@ -117,7 +117,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 | 9 | v11a | 5e-5 | 0.5225 | 0.8478 | **0.5411** ← 本倉釋出的 checkpoint |
 | 10 | v11a | 5e-5 | 0.5278 | 0.8503 | 0.5395 |
 
-`infer/class_names.json` 的 `sota_metrics.training_loop_record`（mAP@0.5:0.95_EMA 0.5411、mAP@0.5 0.8478、mAP@0.75 0.5353）即 ep9 該列的留存紀錄；同一檔的 `sota_metrics.headline` 已指向本倉主指標（0.5397／0.8677），避免兩份 JSON 各說一套。
+`inference/infer/class_names.json` 的 `sota_metrics.training_loop_record`（mAP@0.5:0.95_EMA 0.5411、mAP@0.5 0.8478、mAP@0.75 0.5353）即 ep9 該列的留存紀錄；同一檔的 `sota_metrics.headline` 已指向本倉主指標（0.5397／0.8677），避免兩份 JSON 各說一套。
 
 **注意 0.5397 這個數字的雙重身分**：它同時是（i）上表 v11a **ep8 的訓練迴路 EMA 值**，與（ii）第 1 節 **pycocotools 端到端重評值**。兩者定義不同、數值巧合。本倉以（ii）為主指標，因為它的協定完全由倉內腳本定義（`eval_val.py`）、並由三種子實驗支持（`eval_ci.py`）。引用時請勿把兩者混寫。
 
@@ -165,7 +165,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 
 ## 6. 協定層面的三個誠實聲明 / Three Protocol Caveats
 
-1. **`--nms-iou` 實際上是 no-op**：`inference/infer/infer.py`、`infer/infer.py` 都宣告了 `--nms-iou`（預設 0.7），`src/evaluation/eval_rfdetr_pth.py` 亦同，`inference/webapp/config_webapp.py` 也定義了 `NMS_IOU`，但**推論路徑只把 `threshold=conf` 傳給 `model.predict()`**，沒有任何一處套用 IoU 抑制。這是正確的行為（RF-DETR 以 one-to-one 匹配端到端輸出，不需 NMS），但參數留存會造成誤解。本倉選擇不刪（`inference/tests/test_smoke.py` 斷言 `--nms-iou` 存在），而在此明文說明：**本倉所有 mAP 均在「無 NMS」條件下取得。**
+1. **`--nms-iou` 實際上是 no-op**：`inference/infer/infer.py`、`inference/infer/infer.py` 都宣告了 `--nms-iou`（預設 0.7），`src/evaluation/eval_rfdetr_pth.py` 亦同，`inference/webapp/config_webapp.py` 也定義了 `NMS_IOU`，但**推論路徑只把 `threshold=conf` 傳給 `model.predict()`**，沒有任何一處套用 IoU 抑制。這是正確的行為（RF-DETR 以 one-to-one 匹配端到端輸出，不需 NMS），但參數留存會造成誤解。本倉選擇不刪（`inference/tests/test_smoke.py` 斷言 `--nms-iou` 存在），而在此明文說明：**本倉所有 mAP 均在「無 NMS」條件下取得。**
 2. **評估只在 val split，無 test split、無跨資料集驗證**：上游 DsPCBSD+ 僅提供 train/val。本倉所有數字都是同一份 val 上的結果；訓練過程中曾以該 val 挑選 checkpoint（`ModelCheckpoint(monitor=ema_mAP_50_95)`），因此 **0.5397 帶有輕微的選擇偏倚**，不應解讀為對未知產線影像的期望值。
 3. **訓練隨機性未量化**：多種子實驗（`eval_ci.py`）只測量**推理端**的可變性；本倉沒有 5 個獨立重訓 seed，故無法給出 mAP 的置信區間。作者觀察到 EMA 在 ep8–10 於 0.5395–0.5411 間振盪（±0.0008 等級），這提示「訓練層級的雜訊與聲稱的增益同量級」——引用 0.005 以內的差異時務必加此保留。
 
@@ -186,9 +186,9 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 | `inference/infer/class_names.json` | A | 多種子 mAP、per-class AP、AP/AR 尺寸分級、評估樣本敘述 |
 | `inference/infer/eval_val.py` | A（協定） | pycocotools 評估流程、conf 0.001、maxDets、per-class support 計算 |
 | `inference/infer/eval_ci.py` | A（協定） | seeds 0/1/2、cudnn.deterministic、Student-t CI 公式 |
-| `infer/class_names.json` | A（紀錄） | 訓練迴路 EMA 0.5411 / mAP@0.5 0.8478 / mAP@0.75 0.5353 |
+| `inference/infer/class_names.json` | A（紀錄） | 訓練迴路 EMA 0.5411 / mAP@0.5 0.8478 / mAP@0.75 0.5353 |
 | `src/parse_metrics.py` | B | 從 `metrics.csv` 還原逐 epoch mAP/EMA 表格的欄位定義 |
-| `infer/eval_500.py` | B | 500 圖 P/R/F1、FP/FN 的抽樣 seed、conf、IoU 協定 |
+| `inference/infer/eval_500.py` | B | 500 圖 P/R/F1、FP/FN 的抽樣 seed、conf、IoU 協定 |
 | `src/evaluation/eval_recall_fp.py` | B | conf 0.01–0.90 扫描與 `miss_rate`／`fp_per_image` 輸出規格 |
 | `src/losses/iou_losses.py` | B | 「高 AP50／低 AP50-95」定位瓶頸的早期觀察紀錄 |
 | `src/evaluation/eval_embedding_leakage.py` | B | 洩漏量化協定（ResNet50 embedding、0.95／0.98 門檻） |
@@ -198,4 +198,4 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 
 ## English summary
 
-All headline numbers come from a **single verifiable artifact shipped with this repository**: `inference/infer/class_names.json`, produced by `eval_val.py` (pycocotools `COCOeval`, IoU 0.50:0.95 step 0.05, 9 classes, maxDets 100, `--conf 0.001`, FP16, batch 16) and re-confirmed under seeds 0/1/2 with `cudnn.deterministic=True` by `eval_ci.py`. On the official DsPCBSD+ validation split (**2,051 images, 4,092 GT boxes**) the released checkpoint reaches **mAP@0.5:0.95 = 0.5397, mAP@0.5 = 0.8677**, with AP_small/medium/large = 0.4563/0.6012/0.7386. Per-class AP exposes the real bottleneck: instance count and AP are *inversely* correlated (SP is 22.7% of the validation boxes yet scores lowest at 0.4025; SH is rarest at 4.1% and scores 0.5805), and the mean AP@0.5 − AP@0.5:0.95 gap of 0.327 means **localization precision, not detection recall, dominates the loss**. The 500-image deployment audit (protocol fixed in `infer/eval_500.py`, numbers author-recorded) shows misses dominating false alarms — 245 FN vs 103 FP, recall 0.757 against precision 0.881 — i.e. the model under-reports rather than over-reports, and misses concentrate in sub-20-pixel CS/CFO/SC. The training-loop EMA value 0.5411 (kept in `infer/class_names.json`) is a *different measurement* from 0.5397; both must not be conflated, and 0.5397 also coincides numerically with the v11a epoch-8 EMA row. Three honesty caveats are enforced in the docs: `--nms-iou` is parsed but never applied (RF-DETR is NMS-free, so every number here is reported without NMS), all numbers come from the same split used for checkpoint selection (mild selection bias, no test set, no cross-dataset evaluation), and multi-seed CI only measures inference determinism, not training variance — so differences smaller than ~0.005 are within observed EMA oscillation. The internal YOLO26x baseline of 0.4896 is explicitly downgraded to an author-recorded figure with no shipped evidence; the published Co-DETR (0.492) and YOLOv6-L6 (0.514) results on the same split are used as external references instead.
+All headline numbers come from a **single verifiable artifact shipped with this repository**: `inference/infer/class_names.json`, produced by `eval_val.py` (pycocotools `COCOeval`, IoU 0.50:0.95 step 0.05, 9 classes, maxDets 100, `--conf 0.001`, FP16, batch 16) and re-confirmed under seeds 0/1/2 with `cudnn.deterministic=True` by `eval_ci.py`. On the official DsPCBSD+ validation split (**2,051 images, 4,092 GT boxes**) the released checkpoint reaches **mAP@0.5:0.95 = 0.5397, mAP@0.5 = 0.8677**, with AP_small/medium/large = 0.4563/0.6012/0.7386. Per-class AP exposes the real bottleneck: instance count and AP are *inversely* correlated (SP is 22.7% of the validation boxes yet scores lowest at 0.4025; SH is rarest at 4.1% and scores 0.5805), and the mean AP@0.5 − AP@0.5:0.95 gap of 0.327 means **localization precision, not detection recall, dominates the loss**. The 500-image deployment audit (protocol fixed in `inference/infer/eval_500.py`, numbers author-recorded) shows misses dominating false alarms — 245 FN vs 103 FP, recall 0.757 against precision 0.881 — i.e. the model under-reports rather than over-reports, and misses concentrate in sub-20-pixel CS/CFO/SC. The training-loop EMA value 0.5411 (kept in `inference/infer/class_names.json`) is a *different measurement* from 0.5397; both must not be conflated, and 0.5397 also coincides numerically with the v11a epoch-8 EMA row. Three honesty caveats are enforced in the docs: `--nms-iou` is parsed but never applied (RF-DETR is NMS-free, so every number here is reported without NMS), all numbers come from the same split used for checkpoint selection (mild selection bias, no test set, no cross-dataset evaluation), and multi-seed CI only measures inference determinism, not training variance — so differences smaller than ~0.005 are within observed EMA oscillation. The internal YOLO26x baseline of 0.4896 is explicitly downgraded to an author-recorded figure with no shipped evidence; the published Co-DETR (0.492) and YOLOv6-L6 (0.514) results on the same split are used as external references instead.

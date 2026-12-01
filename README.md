@@ -19,7 +19,7 @@ PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的�
 - **達成 9 類端到端偵測**：以 pycocotools 協定（IoU 0.50:0.95、`maxDets=100`、9 類）量得 mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677、mAP@0.75 = 0.5710，樣本為 DsPCBSD+ val 的 2,051 張影像與 4,092 個 GT 框（來源：`inference/infer/class_names.json`、協定定義於 `inference/infer/eval_val.py`）。
 - **守住小缺陷能力**：AP_small = 0.4563、AP_medium = 0.6012、AP_large = 0.7386，小目標與大目標差距 0.2823，等於量化了「226 × 226、sub-20px 缺陷」這個難度的實際代價（來源：`inference/infer/class_names.json`）。
 - **確認推論決定性**： seeds 0/1/2 在 `cudnn.deterministic=True` 下三次重評的 std = 0、95% CI 收斂為 0（t 臨界值 4.303），代表「釋出權重＋推論端」完全可重複，而非侥幸的一次結果（來源：`inference/infer/class_names.json` → `multi_seed`、`inference/infer/eval_ci.py`）。
-- **量化誤檢／漏檢傾向**：在 500 張 val 子集、conf = 0.3 的部署導向評估中，漏檢 245 件對誤檢 103 件（FN:FP ≈ 2.38:1），整體 Recall 0.757／Precision 0.881／F1 0.814——此模型目前**偏漏檢**，與「小目標 AP 偏低」互相印證（作者記錄、未經獨立複評；來源：`infer/eval_500.py`、彙總見 `docs/results.md` 3.1）。
+- **量化誤檢／漏檢傾向**：在 500 張 val 子集、conf = 0.3 的部署導向評估中，漏檢 245 件對誤檢 103 件（FN:FP ≈ 2.38:1），整體 Recall 0.757／Precision 0.881／F1 0.814——此模型目前**偏漏檢**，與「小目標 AP 偏低」互相印證（作者記錄、未經獨立複評；來源：`inference/infer/eval_500.py`、彙總見 `docs/results.md` 3.1）。
 - **公開完整失敗目錄**：11 條替代路徑（SAHI、WBF、5-fold ensemble、NWD／WIoU／MPDIoU／SupCon／VFL 自訂損失、D-FINE-S、DINOv3 LTDETR、蒸餾、嵌入外洩檢測）的實作都留在倉內並附結果與封存原因（來源：`docs/results.md` 4.3、`src/` 對應腳本）。
 
 ## 3. 架構圖 / Architecture
@@ -149,8 +149,7 @@ pcb-defect-detection/
 │   ├── fix_ann_filenames.py # COCO file_name 前綴修復（必做步驟）
 │   ├── parse_metrics.py     # metrics.csv → 精簡 epoch 表
 │   └── watchdog_rfdetr.py   # 長訓練守護者
-├── infer/                   # 訓練專案旁側的早期 CLI + 500 圖部署評估
-├── inference/               # 推論交付物：infer/（CLI＋評估協定）與 webapp/（本機展示）
+├── inference/               # 推論交付物：infer/（CLI＋評估協定＋500 圖部署評估）與 webapp/（本機展示）
 ├── tests/                   # 倉根 torch-free 測試（7 項）
 ├── docs/                    # architecture / results / reproduction / dataset-sources
 ├── .github/workflows/ci.yml # 兩條 job：core（torch-free）＋ inference（CPU）
