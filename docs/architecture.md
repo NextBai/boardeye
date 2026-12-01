@@ -78,6 +78,7 @@ flowchart LR
 | `src/watchdog_rfdetr.py` | 長訓練守護者（輪詢 metrics.csv 的 epoch 數與 log 新舊度，結束後自動跑評估） |
 | `src/fix_ann_filenames.py` | 標註檔 `file_name` 補 `images/` 前綴的一次性修復（**關鍵 bug 修復**，見 `docs/reproduction.md`） |
 | `tests/test_smoke.py` | 9 項 torch-free 結構測試（含發布閘：倉內無 Coding Agent 檔） |
+| `tests/test_url_allowlist.py` | 1 項：倉裡每個 Markdown 的 GitHub／Hugging Face 連結只能落在自有資產或列名上游（純字串比對，不連網） |
 
 ## 5. 推論管線 / Inference Pipeline
 
@@ -113,7 +114,7 @@ CLI 選項與預設值見 `inference/infer/README.md`（`--conf 0.3` 為推薦�
 
 | 套件 | 指令 | 涵蓋 |
 |---|---|---|
-| 訓練端（torch-free） | 倉根 `pytest` → **9 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、`eval_rfdetr_pth.py`／`inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、**全部 .py 可通過 `ast.parse`**（含 webapp）、**推論交付物只有一份權威路徑**、**倉內無 Coding Agent 檔** |
+| 訓練端（torch-free） | 倉根 `pytest` → **10 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、`eval_rfdetr_pth.py`／`inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、**全部 .py 可通過 `ast.parse`**（含 webapp）、**推論交付物只有一份權威路徑**、**倉內無 Coding Agent 檔**；另有 `tests/test_url_allowlist.py`（1 項）擋下白名單外的 GitHub／Hugging Face 連結 |
 | 推論端 | `cd inference && pytest` → **8 passed** | `inference/tests/test_smoke.py`（8 項）：class_names 9 類、`config_webapp.py` 常數齊全、`eval_val.py`／`eval_ci.py` 有 `--val-dir`、`infer.py` 有 `--nms-iou`、類別不寫死（需引用 `class_names.json`）、**.py 內無硬編碼本機使用者目錄**、全檔語法檢查（以上 8 項即實測 passed 數）；另 `test_webapp.py` 有 5 項（見下） |
 | WebAPP 端點 | 需 flask **與** flask-socketio | `test_webapp.py` 以 `unittest.mock` 假 pipeline 測 `/health` 503／200、`/upload` 400／空檔 400、限流 429；兩者缺一即由 `inference/tests/conftest.py` 整檔跳過（`collect_ignore_glob`）。CI 的 inference job 兩個都裝，因此這 5 項在 CI 實際執行並走 threading 退回模式 |
 

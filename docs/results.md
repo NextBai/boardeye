@@ -175,7 +175,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 |---|---|---|
 | GPU | NVIDIA RTX 5090（32 GB, Blackwell SM 120） | 作者訓練環境紀錄 |
 | OS / Python | Windows 11 / Python 3.12 | 同上；CI 已改為 Ubuntu + 3.12（`.github/workflows/ci.yml`） |
-| PyTorch / rfdetr / pycocotools | 2.11.0+cu128 / 1.8.3 / 2.0.7 | `inference/infer/requirements.txt`（pin 版本，含升級警告） |
+| PyTorch / rfdetr / pycocotools | 2.11.0+cu128 / 1.8.3 / 2.0.7（此為**推論端鎖版**；訓練端實際版本屬作者紀錄，`training_config.json` 只記 run 身分而**無套件版本欄位**，訓練端依賴僅 `rfdetr>=1.8.0`） | `inference/infer/requirements.txt`（pin 版本，含升級警告）＋ 作者紀錄（C 級） |
 | 有效 batch | 4 × grad_accum 4 = 16 | `src/training/train_rfdetr.py` argparse 預設 |
 | 推理吞吐 | 作者紀錄約 214 img/s（RTX 5090, FP16, batch 16, 226×226） | `inference/infer/README.md`（C 級；無留存 benchmark 檔） |
 

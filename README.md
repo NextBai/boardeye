@@ -99,7 +99,7 @@ cd inference
 python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/images/ --conf 0.3 --device cpu --dtype fp32 --output predictions.json --annotated-dir annotated
 python -m webapp.app          # 本機展示工作台 → http://127.0.0.1:5000（只綁定 loopback）
 pytest                        # 推論端：本機 8 passed（未裝 flask／flask-socketio 時 test_webapp.py 整檔跳過）；CI 兩者齊備 → 13 passed
-cd .. && pytest               # 訓練端：9 passed（torch-free）
+cd .. && pytest               # 訓練端：10 passed（torch-free）
 ```
 
 從零訓練與評估的逐指令流程（含資料下載、再平衡、COCO 轉換、三階段接力、pycocotools 重評）見 [`docs/reproduction.md`](docs/reproduction.md)。
@@ -110,7 +110,7 @@ cd .. && pytest               # 訓練端：9 passed（torch-free）
 
 | 位置 | 指令 | 實測結果 | 涵蓋範圍 |
 |---|---|---|---|
-| 倉根（訓練端） | `pytest` | **9 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse`、無 Coding Agent 檔 |
+| 倉根（訓練端） | `pytest` | **10 passed** | `tests/test_smoke.py` 9 項＋`tests/test_url_allowlist.py` 1 項：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse`、無 Coding Agent 檔、倉內 GitHub／Hugging Face 連結只走白名單 |
 | `inference/`（推論端） | `cd inference && pytest` | **8 passed**（本機）／**13 passed**（CI） | `inference/tests/test_smoke.py` 8 項（含「無硬編碼本機使用者目錄」檢查）；`test_webapp.py` 另有 5 項，`flask` 或 `flask_socketio` 缺一即整檔跳過 |
 | 全域 | `python -m compileall -q .` | **exit 0** | 所有 Python 檔案可編譯 |
 | 全域 | `python tools/zh_variant_scan.py` | **[OK] 未發現簡體字形** | 全倉文字檔逐碼位比對簡體專用字形（`.md`／`.py`／`.mmd`／`.yml`／`.json`／無副檔名的 `.gitignore`、`LICENSE`） |
@@ -151,7 +151,7 @@ pcb-defect-detection/
 │   ├── parse_metrics.py     # metrics.csv → 精簡 epoch 表
 │   └── watchdog_rfdetr.py   # 長訓練守護者
 ├── inference/               # 推論交付物：infer/（CLI＋評估協定＋500 圖部署評估）與 webapp/（本機展示）
-├── tests/                   # 倉根 torch-free 測試（9 項）
+├── tests/                   # 倉根 torch-free 測試（10 項）
 ├── docs/                    # architecture / results / reproduction / dataset-sources
 ├── .github/workflows/ci.yml # 兩條 job：core（torch-free）＋ inference（CPU）
 ├── Dockerfile               # 訓練端映像（CUDA 12.8 / Python 3.12）
@@ -187,7 +187,7 @@ pcb-defect-detection/
 }
 ```
 
-同時請引用上游偵測器（本倉以 `rfdetr==1.8.3` 訓練與評估，權重起點為 `Roboflow/rf-detr-large`）：
+同時請引用上游偵測器（訓練與評估所用版本 `rfdetr` 1.8.3 **屬作者紀錄**：倉內唯一機讀的版本依據是推論端 `inference/infer/requirements.txt` 的釘死版本 `rfdetr==1.8.3`，訓練端 `requirements.txt` 僅設 `>=1.8.0` 下限，隨附的 `training_config.json` 不含任何套件版本欄位；權重起點為 `Roboflow/rf-detr-large`）：
 
 ```bibtex
 @article{robinson2025rfdetr,

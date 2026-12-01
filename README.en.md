@@ -100,7 +100,7 @@ python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/im
     --output predictions.json --annotated-dir annotated   # --input also accepts a list of files
 python -m webapp.app          # local demo workbench -> http://127.0.0.1:5000
 pytest                        # inference suite: 8 passed locally (test_webapp.py is skipped when flask / flask-socketio are absent); CI installs both and runs 13
-cd .. && pytest               # core suite: 9 passed (torch-free)
+cd .. && pytest               # core suite: 10 passed (torch-free)
 ```
 
 For the full from-scratch flow (dataset download, rebalancing, COCO conversion, three-stage relay, pycocotools re-evaluation) see [`docs/reproduction.md`](docs/reproduction.md).
@@ -111,7 +111,7 @@ Measured on Python 3.12.10, on a **published tree that contains neither the data
 
 | Location | Command | Measured result | Coverage |
 |---|---|---|---|
-| repo root (training side) | `pytest` | **9 passed** | `tests/test_smoke.py`: nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse`, no Coding Agent files |
+| repo root (training side) | `pytest` | **10 passed** | `tests/test_smoke.py` (9 checks) plus `tests/test_url_allowlist.py` (1): nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse`, no Coding Agent files, and every GitHub/Hugging Face link inside the Markdown stays on the allowlist |
 | `inference/` | `cd inference && pytest` | **8 passed** locally, **13** in CI | 8 checks in `inference/tests/test_smoke.py` (including "no hard-coded local user directory"); `test_webapp.py` adds 5 more, whole-file skipped only when flask or flask_socketio is missing |
 | whole tree | `python -m compileall -q .` | **exit 0** | every Python file compiles |
 | whole tree | `python tools/zh_variant_scan.py` | **[OK] no simplified glyphs** | codepoint-by-codepoint Traditional-Chinese gate over every text file (`.md`, `.py`, `.mmd`, `.yml`, `.json`, plus extensionless `.gitignore` / `LICENSE`) |
@@ -152,7 +152,7 @@ pcb-defect-detection/
 │   ├── parse_metrics.py     # metrics.csv -> compact epoch table
 │   └── watchdog_rfdetr.py   # long-run supervisor
 ├── inference/               # inference deliverable: infer/ (CLI + evaluation protocol + 500-image deployment sweep)
-├── tests/                   # torch-free root suite (7 checks)
+├── tests/                   # torch-free root suite (10 checks)
 ├── docs/                    # architecture / results / reproduction / dataset-sources
 ├── .github/workflows/ci.yml # two jobs: core (torch-free) + inference (CPU)
 ├── Dockerfile               # training image (CUDA 12.8 / Python 3.12)
@@ -188,7 +188,7 @@ Please also cite and attribute the upstream dataset (a CC BY 4.0 obligation):
 }
 ```
 
-Please also cite the upstream detector (this repository trains and evaluates with `rfdetr==1.8.3`, starting from `Roboflow/rf-detr-large`):
+Please also cite the upstream detector (the training/evaluation version `rfdetr` 1.8.3 **is an author record**: the only machine-readable version evidence in this repository is the inference-side pin `rfdetr==1.8.3` in `inference/infer/requirements.txt`, the training-side `requirements.txt` only sets a `>=1.8.0` floor, and the shipped `training_config.json` carries no package-version field at all; weights start from `Roboflow/rf-detr-large`):
 
 ```bibtex
 @article{robinson2025rfdetr,
