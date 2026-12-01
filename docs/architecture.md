@@ -69,7 +69,7 @@ flowchart LR
 | `src/training/train_dfine.py`、`train_dinov3_pcb*.py` | 封存架構的對照組腳本 |
 | `src/losses/nwd_loss.py`、`iou_losses.py`、`supcon_head.py`、`vfl_loss.py` | NWD／NWD-IoU／SupCon mixin／WIoU v3／MPDIoU／VFL 的 DetectionModel 註冊表與實作 |
 | `src/evaluation/eval_rfdetr_pth.py` | 對 `.pth`（非 `.pt`）做 pycocotools 評估；`--conf 0.001` |
-| `src/evaluation/eval_perclass.py` | Ultralytics 路线的逐類 AP + 混淆矩陣 PNG |
+| `src/evaluation/eval_perclass.py` | Ultralytics 路線的逐類 AP + 混淆矩陣 PNG |
 | `src/evaluation/eval_recall_fp.py` | conf 0.01–0.90 掃描 → `recall_fp_curve.csv`（含 `miss_rate`、`fp_per_image`）與 `per_class_pr_curve.csv`；自動回報 miss<1/2/5/10% 是否可達 |
 | `src/evaluation/eval_embedding_leakage.py` | ResNet50 embedding 的 train↔val 最近鄰相似度，0.95 警告／0.98 高風險 |
 | `src/evaluation/eval_sahi.py`、`eval_wbf_pycocotools.py`、`eval_dfine.py` | SAHI 切片、WBF 融合（pycocotools 權威 mAP）、D-FINE 專用評估 |
@@ -77,7 +77,7 @@ flowchart LR
 | `src/parse_metrics.py` | stdin 讀 `metrics.csv` → 逐 epoch `mAP50_95 / EMA / mAP50` 精簡表 |
 | `src/watchdog_rfdetr.py` | 長訓練守護者（輪詢 metrics.csv 的 epoch 數與 log 新舊度，結束後自動跑評估） |
 | `src/fix_ann_filenames.py` | 標註檔 `file_name` 補 `images/` 前綴的一次性修復（**關鍵 bug 修復**，見 `docs/reproduction.md`） |
-| `tests/test_smoke.py` | 7 項 torch-free 結構測試 |
+| `tests/test_smoke.py` | 9 項 torch-free 結構測試（含發布閘：倉內無 Coding Agent 檔） |
 
 ## 5. 推論管線 / Inference Pipeline
 
@@ -113,7 +113,7 @@ CLI 選項與預設值見 `inference/infer/README.md`（`--conf 0.3` 為推薦�
 
 | 套件 | 指令 | 涵蓋 |
 |---|---|---|
-| 訓練端（torch-free） | 倉根 `pytest` → **7 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、`eval_rfdetr_pth.py`／`inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、**全部 .py 可通過 `ast.parse`**（含 webapp） |
+| 訓練端（torch-free） | 倉根 `pytest` → **9 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、`eval_rfdetr_pth.py`／`inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、**全部 .py 可通過 `ast.parse`**（含 webapp）、**推論交付物只有一份權威路徑**、**倉內無 Coding Agent 檔** |
 | 推論端 | `cd inference && pytest` → **8 passed** | `inference/tests/test_smoke.py`（8 項）：class_names 9 類、`config_webapp.py` 常數齊全、`eval_val.py`／`eval_ci.py` 有 `--val-dir`、`infer.py` 有 `--nms-iou`、類別不寫死（需引用 `class_names.json`）、**.py 內無硬編碼本機使用者目錄**、全檔語法檢查（以上 8 項即實測 passed 數）；另 `test_webapp.py` 有 5 項（見下） |
 | WebAPP 端點 | 需 flask **與** flask-socketio | `test_webapp.py` 以 `unittest.mock` 假 pipeline 測 `/health` 503／200、`/upload` 400／空檔 400、限流 429；兩者缺一即由 `inference/tests/conftest.py` 整檔跳過（`collect_ignore_glob`）。CI 的 inference job 兩個都裝，因此這 5 項在 CI 實際執行並走 threading 退回模式 |
 

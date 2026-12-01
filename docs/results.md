@@ -153,7 +153,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 
 ## 5. 內部基準數字 / The YOLO26x Internal Baseline（C 級，且刻意降權）
 
-作者記錄的內部起點為 YOLO26x 100 epoch 訓練，mAP@0.5:0.95 = 0.4896（以 ultralytics 8.4.104 重量；较早交付紀錄為 0.48645，差異來自 ultralytics 版本）。
+作者記錄的內部起點為 YOLO26x 100 epoch 訓練，mAP@0.5:0.95 = 0.4896（以 ultralytics 8.4.104 重量；較早交付紀錄為 0.48645，差異來自 ultralytics 版本）。
 
 本倉**不再**把「+0.0515 / +10.5%」當作展示主軸，理由有三，且第一條有倉內證據：
 
@@ -189,7 +189,7 @@ GT support 欄為**作者紀錄（C→B 級）**：由 `data/coco_rfdetr/DsPCBSD
 | `inference/infer/class_names.json` | A（紀錄） | 訓練迴路 EMA 0.5411 / mAP@0.5 0.8478 / mAP@0.75 0.5353 |
 | `src/parse_metrics.py` | B | 從 `metrics.csv` 還原逐 epoch mAP/EMA 表格的欄位定義 |
 | `inference/infer/eval_500.py` | B | 500 圖 P/R/F1、FP/FN 的抽樣 seed、conf、IoU 協定 |
-| `src/evaluation/eval_recall_fp.py` | B | conf 0.01–0.90 扫描與 `miss_rate`／`fp_per_image` 輸出規格 |
+| `src/evaluation/eval_recall_fp.py` | B | conf 0.01–0.90 掃描與 `miss_rate`／`fp_per_image` 輸出規格 |
 | `src/losses/iou_losses.py` | B | 「高 AP50／低 AP50-95」定位瓶頸的早期觀察紀錄 |
 | `src/evaluation/eval_embedding_leakage.py` | B | 洩漏量化協定（ResNet50 embedding、0.95／0.98 門檻） |
 | `inference/infer/README.md` | C | 吞吐 214 img/s 等作者側運行紀錄 |

@@ -18,7 +18,7 @@ PCB 產線的外觀缺陷檢測長期依賴人工判讀或需後處理 NMS 的�
 
 - **達成 9 類端到端偵測**：以 pycocotools 協定（IoU 0.50:0.95、`maxDets=100`、9 類）量得 mAP@0.5:0.95 = 0.5397、mAP@0.5 = 0.8677、mAP@0.75 = 0.5710，樣本為 DsPCBSD+ val 的 2,051 張影像與 4,092 個 GT 框（來源：`inference/infer/class_names.json`、協定定義於 `inference/infer/eval_val.py`）。
 - **守住小缺陷能力**：AP_small = 0.4563、AP_medium = 0.6012、AP_large = 0.7386，小目標與大目標差距 0.2823，等於量化了「226 × 226、sub-20px 缺陷」這個難度的實際代價（來源：`inference/infer/class_names.json`）。
-- **確認推論決定性**： seeds 0/1/2 在 `cudnn.deterministic=True` 下三次重評的 std = 0、95% CI 收斂為 0（t 臨界值 4.303），代表「釋出權重＋推論端」完全可重複，而非侥幸的一次結果（來源：`inference/infer/class_names.json` → `multi_seed`、`inference/infer/eval_ci.py`）。
+- **確認推論決定性**： seeds 0/1/2 在 `cudnn.deterministic=True` 下三次重評的 std = 0、95% CI 收斂為 0（t 臨界值 4.303），代表「釋出權重＋推論端」完全可重複，而非僥倖的一次結果（來源：`inference/infer/class_names.json` → `multi_seed`、`inference/infer/eval_ci.py`）。
 - **量化誤檢／漏檢傾向**：在 500 張 val 子集、conf = 0.3 的部署導向評估中，漏檢 245 件對誤檢 103 件（FN:FP ≈ 2.38:1），整體 Recall 0.757／Precision 0.881／F1 0.814——此模型目前**偏漏檢**，與「小目標 AP 偏低」互相印證（作者記錄、未經獨立複評；來源：`inference/infer/eval_500.py`、彙總見 `docs/results.md` 3.1）。
 - **公開完整失敗目錄**：11 條替代路徑（SAHI、WBF、5-fold ensemble、NWD／WIoU／MPDIoU／SupCon／VFL 自訂損失、D-FINE-S、DINOv3 LTDETR、蒸餾、嵌入外洩檢測）的實作都留在倉內並附結果與封存原因（來源：`docs/results.md` 4.3、`src/` 對應腳本）。
 
@@ -99,7 +99,7 @@ cd inference
 python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/images/ --conf 0.3 --device cpu --dtype fp32 --output predictions.json --annotated-dir annotated
 python -m webapp.app          # 本機展示工作台 → http://127.0.0.1:5000（只綁定 loopback）
 pytest                        # 推論端：本機 8 passed（未裝 flask／flask-socketio 時 test_webapp.py 整檔跳過）；CI 兩者齊備 → 13 passed
-cd .. && pytest               # 訓練端：7 passed（torch-free）
+cd .. && pytest               # 訓練端：9 passed（torch-free）
 ```
 
 從零訓練與評估的逐指令流程（含資料下載、再平衡、COCO 轉換、三階段接力、pycocotools 重評）見 [`docs/reproduction.md`](docs/reproduction.md)。
@@ -110,7 +110,7 @@ cd .. && pytest               # 訓練端：7 passed（torch-free）
 
 | 位置 | 指令 | 實測結果 | 涵蓋範圍 |
 |---|---|---|---|
-| 倉根（訓練端） | `pytest` | **7 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse` |
+| 倉根（訓練端） | `pytest` | **9 passed** | `tests/test_smoke.py`：9 類清單與順序、類別說明齊全、關鍵腳本具備 CLI 引數、全部 `.py` 通過 `ast.parse`、無 Coding Agent 檔 |
 | `inference/`（推論端） | `cd inference && pytest` | **8 passed**（本機）／**13 passed**（CI） | `inference/tests/test_smoke.py` 8 項（含「無硬編碼本機使用者目錄」檢查）；`test_webapp.py` 另有 5 項，`flask` 或 `flask_socketio` 缺一即整檔跳過 |
 | 全域 | `python -m compileall -q .` | **exit 0** | 所有 Python 檔案可編譯 |
 
@@ -150,7 +150,7 @@ pcb-defect-detection/
 │   ├── parse_metrics.py     # metrics.csv → 精簡 epoch 表
 │   └── watchdog_rfdetr.py   # 長訓練守護者
 ├── inference/               # 推論交付物：infer/（CLI＋評估協定＋500 圖部署評估）與 webapp/（本機展示）
-├── tests/                   # 倉根 torch-free 測試（7 項）
+├── tests/                   # 倉根 torch-free 測試（9 項）
 ├── docs/                    # architecture / results / reproduction / dataset-sources
 ├── .github/workflows/ci.yml # 兩條 job：core（torch-free）＋ inference（CPU）
 ├── Dockerfile               # 訓練端映像（CUDA 12.8 / Python 3.12）

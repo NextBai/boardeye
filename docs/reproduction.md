@@ -24,7 +24,7 @@ pip install -r requirements.txt
 驗證環境（不需要 torch，也不需要模型權重）：
 
 ```bash
-pytest                    # 訓練端：7 passed
+pytest                    # 訓練端：9 passed
 cd inference && pytest    # 推論端：未裝 flask／flask-socketio 時 8 passed（test_webapp.py 由 conftest.py 整檔跳過）；CI 兩者都裝 → 13 passed
 cd .. && python -m compileall -q .   # exit 0 = 全部 .py 語法可編譯
 ```
@@ -171,7 +171,7 @@ python eval_ci.py --weights checkpoint_best_ema.pth \
   --seeds 0 1 2 --output eval_results_ci.json
 ```
 
-`eval_ci.py::set_seed()` 固定 `random`／`numpy`／`torch`／`cuda`，並設 `cudnn.deterministic = True`、`benchmark = False`；區間為 `mean ± t_{k-1,0.975} · std / √k`（k=3 → t = 4.303，見 `aggregate()`）。`--val-dir` 的預設同樣是仓外的 sibling 路徑，需顯式給定。
+`eval_ci.py::set_seed()` 固定 `random`／`numpy`／`torch`／`cuda`，並設 `cudnn.deterministic = True`、`benchmark = False`；區間為 `mean ± t_{k-1,0.975} · std / √k`（k=3 → t = 4.303，見 `aggregate()`）。`--val-dir` 的預設同樣是倉外的 sibling 路徑，需顯式給定。
 
 **讀回訓練端的逐 epoch 曲線**（需要你自己跑出來的 `runs/`，倉內不附）：
 
@@ -188,7 +188,7 @@ python src/parse_metrics.py < runs/rfdetr/rfdetr_l_640_v11a_lrl/metrics.csv
 | 腳本 | 用途 | 關鍵參數 |
 |---|---|---|
 | `src/evaluation/eval_rfdetr_pth.py` | 對 `.pth`（非 Ultralytics `.pt`）做 pycocotools 評估 | `--coco-json`／`--img-dir`／`--weights`／`--conf 0.001`／`--name`；未給資料路徑時會以 `DeprecationWarning` 退回倉內預設版面 |
-| `src/evaluation/eval_perclass.py` | Ultralytics 路线逐類 AP + 混淆矩陣 | `--weights`（必填）、`--imgsz 640`、`--batch 32` |
+| `src/evaluation/eval_perclass.py` | Ultralytics 路線逐類 AP + 混淆矩陣 | `--weights`（必填）、`--imgsz 640`、`--batch 32` |
 | `src/evaluation/eval_recall_fp.py` | 產線工作點掃描（Recall–FP） | `--weights`、`--imgsz 640`、`--iou 0.5`、`--name` |
 | `src/evaluation/eval_wbf_pycocotools.py` | 多模型 WBF 融合（pycocotools 為準） | `--weights`（多個）、`--wbf-iou 0.55`、`--iou-nms 0.7`、`--name` |
 | `src/evaluation/eval_sahi.py` | 切片輔助推論 | `--slice-size 112`、`--overlap 0.2`、`--conf 0.001` |
@@ -272,12 +272,12 @@ docker run --rm --gpus all -p 5000:5000 -e WEBAPP_WEIGHTS=/app/infer/checkpoint_
 
 | 位置 | 內容 |
 |---|---|
-| `tests/test_smoke.py`（倉根） | **7 項** torch-free 結構測試：類別清單與順序、說明齊全、`src/evaluation/eval_rfdetr_pth.py` 與 `inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、全部 `.py` 可通過 `ast.parse` |
+| `tests/test_smoke.py`（倉根） | **9 項** torch-free 結構測試：類別清單與順序、說明齊全、`src/evaluation/eval_rfdetr_pth.py` 與 `inference/infer/infer.py` 有 argparse、`train_rfdetr.py` 有 `--epochs/--batch/--lr/--resume`、`train.py` 有 `--epochs/--batch/--lr`、全部 `.py` 可通過 `ast.parse`、推論目錄單一權威路徑、倉內無 Coding Agent 檔 |
 | `inference/tests/test_smoke.py` | **8 項**：`class_names.json` 為 9 類、`config_webapp.py` 常數齊全、`eval_val.py`／`eval_ci.py` 有 `--val-dir`、`infer.py` 有 `--nms-iou`、類別不可寫死（需讀 `class_names.json`）、**.py 內無硬編碼本機使用者目錄**、全檔語法檢查 |
 | `inference/tests/test_webapp.py` | **5 項**：`/health` 503→200、`/upload` 400／空檔 400、限流 429；以 `unittest.mock` 假裝 pipeline，**未裝 flask 或 flask_socketio 時由 `inference/tests/conftest.py` 的 `collect_ignore_glob` 整檔排除**（本機未裝兩者時實測 8 passed；CI 的 inference job 兩者都裝，因此該處為 13 passed） |
 | `.github/workflows/ci.yml` | job `core`：只裝 `pytest`，跑 `python -m compileall -q .` + 倉根 `pytest`（不裝 torch）。job `inference`：裝 CPU 版 torch 與 `pytest numpy pillow requests flask flask-socketio` 後，在 `inference/` 目錄跑 `pytest`（含 `test_webapp.py` 5 項，走 threading 退回模式） |
 
-實測基準（綁定 Python 3.12.10、在不含資料與權重的公開發布樹上）：倉根 `pytest` → **7 passed**；`cd inference && pytest` → **8 passed**。兩個 smoke suite 都只做檔案層檢查（讀 JSON、讀原始檔字串、`ast.parse`），**不會 import 任何模型程式**，這是它們能在無 torch 環境通過的原因；真正的推論與評估路徑只有在你裝好 `inference/infer/requirements.txt` 並放入權重之後才會被觸及。
+實測基準（綁定 Python 3.12.10、在不含資料與權重的公開發布樹上）：倉根 `pytest` → **9 passed**；`cd inference && pytest` → **8 passed**。兩個 smoke suite 都只做檔案層檢查（讀 JSON、讀原始檔字串、`ast.parse`），**不會 import 任何模型程式**，這是它們能在無 torch 環境通過的原因；真正的推論與評估路徑只有在你裝好 `inference/infer/requirements.txt` 並放入權重之後才會被觸及。
 
 `pytest.ini`（倉根）用 `testpaths = tests` 把收集範圍限制在訓練端，避免與 `inference/tests/` 下的同名 `test_smoke.py` 發生 rootdir import 衝突；`pythonpath = src .` 讓 `src/` 裡的套件可被直接 import。`inference/pytest.ini` 同樣只收 `tests`。
 

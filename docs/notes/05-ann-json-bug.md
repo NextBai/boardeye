@@ -15,13 +15,13 @@
 ## 驗證方式（當時）
 
 - 修復前：啟動即 `FileNotFoundError`。
-- 修復後：sanity-check 立刻得到 **mAP@0.5:0.95 = 0.5118**（mAP@0.5 = 0.9168、Recall = 0.943）；再训 1 epoch 後 v9 ep4 的 EMA 為 **0.5291**，已勝過 v8 ep3 的 0.5222。
+- 修復後：sanity-check 立刻得到 **mAP@0.5:0.95 = 0.5118**（mAP@0.5 = 0.9168、Recall = 0.943）；再訓 1 epoch 後 v9 ep4 的 EMA 為 **0.5291**，已勝過 v8 ep3 的 0.5222。
 - 另以 `torchvision.datasets.CocoDetection(...)[0]` 確認回傳 226×226 影像與 1 個目標框。
 
 ## 本倉採用的修法與它的代價
 
-- **Option A（已提供）**：`src/fix_ann_filenames.py` 對 `train`、`valid` 兩個 split 補 `images/` 前綴，冪等（已補過的會跳過）。这是 `docs/reproduction.md` 2.2 列為**必做步驟**的原因。
-- **Option B（刻意未做）**：把產生端改成 `"file_name": f"images/{img_path.name}"` 屬根治，但 `train_rfdetr.py` 與 `yolo2coco.py` 目前維持原樣，以保留「當時產出的檔案內容」與已釋出指标的對應關係。**若你重建資料集，請務必接著跑 Option A 的腳本。**
+- **Option A（已提供）**：`src/fix_ann_filenames.py` 對 `train`、`valid` 兩個 split 補 `images/` 前綴，冪等（已補過的會跳過）。這是 `docs/reproduction.md` 2.2 列為**必做步驟**的原因。
+- **Option B（刻意未做）**：把產生端改成 `"file_name": f"images/{img_path.name}"` 屬根治，但 `train_rfdetr.py` 與 `yolo2coco.py` 目前維持原樣，以保留「當時產出的檔案內容」與已釋出指標的對應關係。**若你重建資料集，請務必接著跑 Option A 的腳本。**
 
 ## 仍未解的一處矛盾（誠實保留）
 
@@ -32,4 +32,4 @@ v6／v8 同樣帶著這個有缺陷的 ann json，卻都產出了正常的 val m
 1. 症狀像 runtime bug 時，**先查資料路徑**。
 2. 「程序還活著」不等於「還在做事」——先比對 `metrics.csv` 有沒有新增列。
 3. 用 rfdetr 的 Roboflow-COCO 版面時：目錄要是 `{split}/{_annotations.coco.json, images/*.jpg}`，而 `file_name` 必須是**相對於 `{split}/` 的 `images/xxx.jpg`**。
-4. 檔案時間要区分 Birth／Modify／Access，別只看一個欄位。
+4. 檔案時間要區分 Birth／Modify／Access，別只看一個欄位。

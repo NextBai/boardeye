@@ -30,6 +30,6 @@ v10 是「不改變動、只續跑」的對照組，EMA 0.5392 < v9 0.5403 → l
 
 ## 收尾決定
 
-- **5-fold WBF ensemble 完成實驗設計但未執行**（`src/data/make_kfold.py`、`src/evaluation/eval_wbf_pycocotools.py` 已入倉），當時選擇先結束训练支線。
+- **5-fold WBF ensemble 完成實驗設計但未執行**（`src/data/make_kfold.py`、`src/evaluation/eval_wbf_pycocotools.py` 已入倉），當時選擇先結束訓練支線。
 - v12 的 checkpoint 雖存在但並非最佳，屬於「plateau 的文書證據」，未隨倉發布。
 - 專案整理時刪除約 1.6 GB 的 `runs/detect/`（YOLO／D-FINE／SAHI 等評估產物），因此**這些封存的對照組只留下腳本與摘要數字**，這是 `docs/results.md` 把它們列為 C 級的直接原因。

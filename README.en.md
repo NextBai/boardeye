@@ -100,7 +100,7 @@ python -m infer.infer --weights infer/checkpoint_best_ema.pth --input path/to/im
     --output predictions.json --annotated-dir annotated   # --input also accepts a list of files
 python -m webapp.app          # local demo workbench -> http://127.0.0.1:5000
 pytest                        # inference suite: 8 passed locally (test_webapp.py is skipped when flask / flask-socketio are absent); CI installs both and runs 13
-cd .. && pytest               # core suite: 7 passed (torch-free)
+cd .. && pytest               # core suite: 9 passed (torch-free)
 ```
 
 For the full from-scratch flow (dataset download, rebalancing, COCO conversion, three-stage relay, pycocotools re-evaluation) see [`docs/reproduction.md`](docs/reproduction.md).
@@ -111,7 +111,7 @@ Measured on Python 3.12.10, on a **published tree that contains neither the data
 
 | Location | Command | Measured result | Coverage |
 |---|---|---|---|
-| repo root (training side) | `pytest` | **7 passed** | `tests/test_smoke.py`: nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse` |
+| repo root (training side) | `pytest` | **9 passed** | `tests/test_smoke.py`: nine-class list and order, class descriptions present, key scripts expose CLI arguments, every `.py` passes `ast.parse`, no Coding Agent files |
 | `inference/` | `cd inference && pytest` | **8 passed** locally, **13** in CI | 8 checks in `inference/tests/test_smoke.py` (including "no hard-coded local user directory"); `test_webapp.py` adds 5 more, whole-file skipped only when flask or flask_socketio is missing |
 | whole tree | `python -m compileall -q .` | **exit 0** | every Python file compiles |
 

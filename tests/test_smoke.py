@@ -92,6 +92,41 @@ def test_train_py_has_cli_flags():
         assert flag in src, f"train.py missing {flag}"
 
 
+def test_no_coding_agent_files():
+    """發布閘：倉裡不得有任何 Coding Agent 設定檔或代理產物。
+
+    這類檔案描述的是開發者怎麼使用編碼代理，不屬於研究交付物；而且一旦進
+    公開倉，清除就得改寫歷史＋force-push，已合併 PR 的 `refs/pull/N/head`
+    仍會在服務端留一份可取回的物件。因此用路徑規則在前緣就擋掉，不看內容。
+    """
+    skip = {".git", "__pycache__", ".pytest_cache", ".venv", "venv",
+             ".mypy_cache", ".ruff_cache", "node_modules"}
+    agent_dirs = {
+        ".claude", ".qoder", ".cursor", ".windsurf", ".aider", ".continue",
+        ".augment", ".kiro", ".zed", ".opencode", ".codex", ".superpowers",
+    }
+    agent_dir_paths = {"docs/superpowers"}
+    agent_files = {
+        "CLAUDE.md", "AGENTS.md", "GEMINI.md", "QODER.md", "CURSOR.md",
+        ".cursorrules", ".windsurfrules", ".clinerules", ".aider.conf.yml",
+        ".mcp.json", "copilot-instructions.md",
+    }
+    hits = []
+    for p in PROJECT.rglob("*"):
+        if not p.is_file():
+            continue
+        parts = p.relative_to(PROJECT).parts
+        if skip & set(parts):
+            continue
+        if agent_dirs & set(parts) or "/".join(parts[:2]) in agent_dir_paths:
+            hits.append(p.relative_to(PROJECT).as_posix())
+        elif p.name in agent_files:
+            hits.append(p.relative_to(PROJECT).as_posix())
+    assert not hits, (
+        "發現 Coding Agent 檔案，本倉發布閘禁止隨倉發布：\n  " + "\n  ".join(sorted(hits))
+    )
+
+
 def test_all_python_files_parse():
     """Every .py file in the project must be syntactically valid."""
     for p in PROJECT.rglob("*.py"):

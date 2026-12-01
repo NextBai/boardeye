@@ -45,7 +45,7 @@
 # 1) 建立本倉預期的放置位置（名稱可自行決定，以下皆為相對路徑）
 mkdir -p data/raw
 
-# 2) 直接下載單一 zip（约 122.6 MiB）
+# 2) 直接下載單一 zip（約 122.6 MiB）
 curl -L -o data/raw/DsPCBSD+.zip \
   "https://ndownloader.figshare.com/files/44069552"
 

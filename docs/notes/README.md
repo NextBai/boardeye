@@ -7,7 +7,7 @@
 | `01-baseline-ceiling.md` | 2026-07-28 | 內部基準與「何謂有效改進」的判定準則 | `docs/results.md` 5 |
 | `02-archived-directions.md` | 2026-07-29 | 13 項初步測試的封存清單 | `docs/results.md` 4.3 |
 | `03-third-path-attempt.md` | 2026-07-29 | 第一條 DETR 路徑（512／704 解析度探索）與六條教訓 | `docs/reproduction.md` 8 |
-| `04-v6-v8-chain.md` | 2026-07-30 | v4→v8 連續五次 run 的失敗原因與 bf16 續训 bug | `docs/reproduction.md` 8 |
+| `04-v6-v8-chain.md` | 2026-07-30 | v4→v8 連續五次 run 的失敗原因與 bf16 續訓 bug | `docs/reproduction.md` 8 |
 | `05-ann-json-bug.md` | 2026-07-30 | 「Windows COCOeval 死鎖」的真因：標註檔路徑 | `docs/reproduction.md` 2.2 |
 | `06-v9-first-sota.md` | 2026-07-30 | 修復後的首次前進：v9 ep7 EMA 0.5403 | `docs/results.md` 4.1 |
 | `07-v11a-final-sota.md` | 2026-07-30 | 降學習率收尾：v11a ep9 EMA 0.5411（釋出權重） | `docs/results.md` 4.1 |

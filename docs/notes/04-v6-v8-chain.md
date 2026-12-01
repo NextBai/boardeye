@@ -8,8 +8,8 @@
 | Run | 開始時間 | 起點 | 結果 | 停止原因 |
 |---|---|---|---|---|
 | v4 | 00:49 | 自舊 run 的 `last.ckpt` 續訓 @ 640 | 在第 25 epoch 的 step 5/5992 中斷 | **bf16 + fused Adam 的 dtype 不相容** |
-| v5 | 00:51 | 從頭训 @ 640 | 停在 ep0 30% | 手動中止（v4 出錯後先停） |
-| v6 | 01:01 | 從頭训 @ 640 | 停在 ep0 56% | 手動中止；但 sanity-check 的 mAP 0.0003 已觸發 `ModelCheckpoint` 寫出 `checkpoint_best_ema.pth` |
+| v5 | 00:51 | 從頭訓 @ 640 | 停在 ep0 30% | 手動中止（v4 出錯後先停） |
+| v6 | 01:01 | 從頭訓 @ 640 | 停在 ep0 56% | 手動中止；但 sanity-check 的 mAP 0.0003 已觸發 `ModelCheckpoint` 寫出 `checkpoint_best_ema.pth` |
 | v7 | 01:20 | 想用 v6 的 `last.ckpt` | **立即失敗** | v6 沒跑完第一個 val，`last.ckpt` 根本不存在（`FileNotFoundError`） |
 | v8 | 01:22 | v6 的 `checkpoint_best_ema.pth` | ep1–3 完成，EMA 到 0.5222 | ep4 的 val 卡住（真因見第 05 篇） |
 
@@ -21,9 +21,9 @@
 | 2 | 0.4856 | 0.8106 | 0.5103 |
 | 3 | 0.4990 | 0.8270 | 0.5222 |
 
-**同一份日誌的當時摘錄與 CSV 有出入**（原紀錄寫 0.4618／0.5042／0.5142，且把 ep1 寫成 0.4508 與 0.4618 兩種）。本倉以上表（CSV 值）為準，並把這处落差留在此處作為「手抄紀錄不可靠」的實例。
+**同一份日誌的當時摘錄與 CSV 有出入**（原紀錄寫 0.4618／0.5042／0.5142，且把 ep1 寫成 0.4508 與 0.4618 兩種）。本倉以上表（CSV 值）為準，並把這處落差留在此處作為「手抄紀錄不可靠」的實例。
 
 ## 兩條至今沿用的規則
 
 1. **續訓載入 `checkpoint_best_ema.pth`，不要載 `last.ckpt`**：後者含 optimizer 狀態，混上 bf16 + fused Adam（Blackwell 顯卡）會觸發 `params, grads, exp_avgs, and exp_avg_sqs must have same dtype...`；純權重的 EMA 檔讓 fused Adam 重建乾淨的 bf16 optimizer。
-2. **`ModelCheckpoint(monitor=ema_mAP_50_95, mode=max)` 會在訓練開始約 30 秒內就寫出第一個 `best_ema`**（即使是 sanity-check 的 mAP 0.0003）。因此「best_ema 存在」不代表训練有進展，也代表 **checkpoint 是在 val 上挑選的** → 這就是 `docs/results.md` 6 節選擇偏倚聲明的來源。
+2. **`ModelCheckpoint(monitor=ema_mAP_50_95, mode=max)` 會在訓練開始約 30 秒內就寫出第一個 `best_ema`**（即使是 sanity-check 的 mAP 0.0003）。因此「best_ema 存在」不代表訓練有進展，也代表 **checkpoint 是在 val 上挑選的** → 這就是 `docs/results.md` 6 節選擇偏倚聲明的來源。
