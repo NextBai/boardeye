@@ -9,7 +9,7 @@ app_file: app.py
 pinned: false
 license: other
 license_name: mit-code-cc-by-data
-license_link: https://github.com/NextBai/pcb-defect-detection/blob/main/LICENSE
+license_link: https://github.com/NextBai/boardeye/blob/main/LICENSE
 short_description: Live 9-class PCB defect inference on RF-DETR-L (bilingual, free CPU)
 tags:
   - pcb
@@ -47,7 +47,7 @@ coexist; neither replaces the other.
 |---|---|
 | 模型 Model | RF-DETR-Large，9 類，三階段接力微調（v8 → v9 → v11a，10 個記錄 epoch） |
 | 權重 Weights | <https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect>（載入前核對 SHA-256） |
-| 程式碼 Code | <https://github.com/NextBai/pcb-defect-detection> |
+| 程式碼 Code | <https://github.com/NextBai/boardeye> |
 | 線上互動（瀏覽器端） | <https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo> — 同一份權重，純前端 ONNX |
 | 靜態結果板 Board | <https://huggingface.co/spaces/LawrenceBai/pcb-defect-results> |
 | 硬體 Hardware | 本機 CPU（2 執行緒實測）；HF 免費 CPU basic 為 2 vCPU／16 GB，但免費帳號無法託管 Python 容器 |

@@ -1,6 +1,6 @@
-# PCB Defect Detection — RF-DETR-Large 九類 PCB 表面缺陷偵測（工業檢測研究用途）
+# BoardEye — 九類 PCB 表面缺陷偵測（工業檢測研究用途）
 
-[![CI](https://github.com/NextBai/pcb-defect-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/NextBai/pcb-defect-detection/actions/workflows/ci.yml)
+[![CI](https://github.com/NextBai/boardeye/actions/workflows/ci.yml/badge.svg)](https://github.com/NextBai/boardeye/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
@@ -82,8 +82,8 @@ flowchart LR
 ### 5.1 安裝依賴
 
 ```bash
-git clone https://github.com/NextBai/pcb-defect-detection.git
-cd pcb-defect-detection
+git clone https://github.com/NextBai/boardeye.git
+cd boardeye
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt                   # 訓練端（寬鬆版本）
 pip install -r inference/infer/requirements.txt   # 推論端（釘死版本，部署用這一份）
@@ -144,7 +144,7 @@ cd demo && pip install -r requirements.txt && python app.py   # Python／Gradio 
 ## 9. 倉庫結構 / Repository Layout
 
 ```
-pcb-defect-detection/
+boardeye/
 ├── src/                     # 訓練端：資料、訓練、評估、損失、視覺化
 │   ├── data/                # augment.py / yolo2coco.py / make_kfold.py / compare_runs.py
 │   ├── training/            # train_rfdetr.py（最終配方）＋ 4 條封存路徑
@@ -172,7 +172,7 @@ pcb-defect-detection/
   title        = {PCB Defect Detection with RF-DETR-Large on DsPCBSD+},
   author       = {Bai, Lawrence and others},
   year         = {2026},
-  howpublished = {\url{https://github.com/NextBai/pcb-defect-detection}},
+  howpublished = {\url{https://github.com/NextBai/boardeye}},
   note         = {Course project and thesis work, preprint status; industrial inspection research use only}
 }
 ```
@@ -208,7 +208,7 @@ pcb-defect-detection/
 
 **授權**：程式碼採用 [MIT License](LICENSE)；資料與權重各自受上游條款約束（見 `docs/dataset-sources.md`）。
 
-作者／維護者：NextBai（GitHub）· [nextbai.github.io](https://nextbai.github.io) · 問題回報請用 [GitHub Issues](https://github.com/NextBai/pcb-defect-detection/issues)（本倉不列 Email）。
+作者／維護者：NextBai（GitHub）· [nextbai.github.io](https://nextbai.github.io) · 問題回報請用 [GitHub Issues](https://github.com/NextBai/boardeye/issues)（本倉不列 Email）。
 
 ---
 

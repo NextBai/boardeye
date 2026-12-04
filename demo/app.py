@@ -50,7 +50,7 @@ DISPLAY_UPSCALE = 2
 EXAMPLES_DIR = HERE / "examples"
 PROVENANCE = json.loads((EXAMPLES_DIR / "provenance.json").read_text(encoding="utf-8"))
 
-REPO_URL = "https://github.com/NextBai/pcb-defect-detection"
+REPO_URL = "https://github.com/NextBai/boardeye"
 MODEL_URL = f"https://huggingface.co/{MODEL_REPO_ID}"
 RESULTS_URL = "https://huggingface.co/spaces/LawrenceBai/pcb-defect-results"
 BROWSER_DEMO_URL = "https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo"

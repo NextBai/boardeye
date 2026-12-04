@@ -1,6 +1,6 @@
-# PCB Defect Detection — Nine-Class PCB Surface Defect Detection with RF-DETR-Large (Industrial Inspection Research Use)
+# BoardEye — Nine-Class PCB Surface Defect Detection (Industrial Inspection Research Use)
 
-[![CI](https://github.com/NextBai/pcb-defect-detection/actions/workflows/ci.yml/badge.svg)](https://github.com/NextBai/pcb-defect-detection/actions/workflows/ci.yml)
+[![CI](https://github.com/NextBai/boardeye/actions/workflows/ci.yml/badge.svg)](https://github.com/NextBai/boardeye/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
@@ -82,8 +82,8 @@ Full ablations, training context, error analysis and confidence boundaries: [`do
 ### 5.1 Install dependencies
 
 ```bash
-git clone https://github.com/NextBai/pcb-defect-detection.git
-cd pcb-defect-detection
+git clone https://github.com/NextBai/boardeye.git
+cd boardeye
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt                   # training side (loose pins)
 pip install -r inference/infer/requirements.txt   # inference side (exact pins) - use this for deployment
@@ -145,7 +145,7 @@ This repository ships **no** raw images, annotation files or model weights (see 
 ## 9. Repository Layout
 
 ```
-pcb-defect-detection/
+boardeye/
 ├── src/                     # training side: data, training, evaluation, losses, visualisation
 │   ├── data/                # augment.py / yolo2coco.py / make_kfold.py / compare_runs.py
 │   ├── training/            # train_rfdetr.py (final recipe) + 4 archived paths
@@ -173,7 +173,7 @@ If your derived work uses code or weights from this repository, please cite:
   title        = {PCB Defect Detection with RF-DETR-Large on DsPCBSD+},
   author       = {Bai, Lawrence and others},
   year         = {2026},
-  howpublished = {\url{https://github.com/NextBai/pcb-defect-detection}},
+  howpublished = {\url{https://github.com/NextBai/boardeye}},
   note         = {Course project and thesis work, preprint status; industrial inspection research use only}
 }
 ```
@@ -211,7 +211,7 @@ Full author list and download provenance for the dataset entry: `docs/dataset-so
 
 **License**: the code is released under the [MIT License](LICENSE); the data and weights remain subject to their own upstream terms (see `docs/dataset-sources.md`).
 
-Author / maintainer: NextBai (GitHub) · [nextbai.github.io](https://nextbai.github.io) · please use [GitHub Issues](https://github.com/NextBai/pcb-defect-detection/issues) for feedback (no e-mail is listed).
+Author / maintainer: NextBai (GitHub) · [nextbai.github.io](https://nextbai.github.io) · please use [GitHub Issues](https://github.com/NextBai/boardeye/issues) for feedback (no e-mail is listed).
 
 ---
 

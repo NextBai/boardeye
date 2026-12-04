@@ -15,8 +15,8 @@
 | WebAPP 依賴 | 同一份 `inference/infer/requirements.txt` 的 WebAPP 區塊釘死 Flask 3.0.3、SocketIO 前端 5.3.7、`eventlet==0.36.1`、`python-socketio==5.11.3`、`python-engineio==4.10.1`（套件全名請直接看該檔）。另有 `inference/requirements_webapp.txt`，內容為 `-r ../infer/requirements.txt`、`flask>=3.0`、`flask-socketio>=5.3`、`pillow>=10.0`、`eventlet>=0.36`，屬寬鬆版。注意 `-r` 指的是倉根 `inference/infer/requirements.txt`，該檔不含 eventlet，所以即時串流的伺服器要靠本檔這一條；缺它時 `webapp/app.py` 退回 threading 長輪詢 | `inference/infer/requirements.txt`、`inference/requirements_webapp.txt` |
 
 ```bash
-git clone https://github.com/NextBai/pcb-defect-detection.git
-cd pcb-defect-detection
+git clone https://github.com/NextBai/boardeye.git
+cd boardeye
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
