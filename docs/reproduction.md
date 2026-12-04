@@ -206,7 +206,7 @@ python src/parse_metrics.py < runs/rfdetr/rfdetr_l_640_v11a_lrl/metrics.csv
 權重不在 git 倉（`.gitignore` 排除 `*.pth`／`*.pt`／`runs/`／`results/`），改由 Hugging Face 分發：
 
 ```bash
-huggingface-cli download LawrenceBai/rfdetr-l-pcb-defect checkpoint_best_ema.pth --local-dir inference/infer
+huggingface-cli download LawrenceBai/boardeye checkpoint_best_ema.pth --local-dir inference/infer
 ```
 
 釋出的只有一個檔案，身分如下；下載後請先核對再跑評估：

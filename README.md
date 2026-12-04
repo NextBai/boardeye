@@ -3,15 +3,15 @@
 [![CI](https://github.com/NextBai/boardeye/actions/workflows/ci.yml/badge.svg)](https://github.com/NextBai/boardeye/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
-[![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
-[![Live demo](https://img.shields.io/badge/HF%20Space-live__demo-brightgreen)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo)
-[![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-results)
+[![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/boardeye)
+[![Live demo](https://img.shields.io/badge/HF%20Space-live__demo-brightgreen)](https://huggingface.co/spaces/LawrenceBai/boardeye-demo)
+[![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/boardeye-results)
 
 > **用途聲明**：本倉為**工業檢測研究用途**的學術成果展示，不是商用 AOI（自動光學檢測）方案，也**不構成**任何「無誤報／可直接上線」的保證。
 >
-> **零安裝速覽**：主指標、逐類 AP、類別頻率反差、天花板確認與 11 條封存路徑整理成中英可切換的純靜態結果板，託管在 Hugging Face 的免費 **Static** Space（Gradio／Docker Space 的免費 CPU 額度需要 PRO，故選擇零依賴的靜態方案）：https://huggingface.co/spaces/LawrenceBai/pcb-defect-results。
+> **零安裝速覽**：主指標、逐類 AP、類別頻率反差、天花板確認與 11 條封存路徑整理成中英可切換的純靜態結果板，託管在 Hugging Face 的免費 **Static** Space（Gradio／Docker Space 的免費 CPU 額度需要 PRO，故選擇零依賴的靜態方案）：https://huggingface.co/spaces/LawrenceBai/boardeye-results。
 >
-> **線上互動 Demo（推論跑在訪客瀏覽器）**：https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo —同一份權重匯出成 ONNX，用 onnxruntime-web 在使用者自己的裝置上推論（WebGPU 優先、WASM 退回），**影像不上傳**、沒有佇列與伺服器成本。首次載入會抓 121.6 MB 權重並存入瀏覽器快取，之後進頁實測 4.4 秒就緒；線上實測冷啟動到就緒 14.3 秒、單張 2.7–5.0 秒，五張範例的框數與本機 PyTorch 基準逐張相同。要用 GPU、跑批次或改程式，請用本倉 `demo/` 的 Python（Gradio）版。
+> **線上互動 Demo（推論跑在訪客瀏覽器）**：https://huggingface.co/spaces/LawrenceBai/boardeye-demo —同一份權重匯出成 ONNX，用 onnxruntime-web 在使用者自己的裝置上推論（WebGPU 優先、WASM 退回），**影像不上傳**、沒有佇列與伺服器成本。首次載入會抓 121.6 MB 權重並存入瀏覽器快取，之後進頁實測 4.4 秒就緒；線上實測冷啟動到就緒 14.3 秒、單張 2.7–5.0 秒，五張範例的框數與本機 PyTorch 基準逐張相同。要用 GPU、跑批次或改程式，請用本倉 `demo/` 的 Python（Gradio）版。
 
 ## 1. 摘要 / Abstract
 
@@ -92,7 +92,7 @@ pip install -r inference/infer/requirements.txt   # 推論端（釘死版本，�
 ### 5.2 取得權重（Hugging Face CLI 一行）
 
 ```bash
-huggingface-cli download LawrenceBai/rfdetr-l-pcb-defect checkpoint_best_ema.pth --local-dir inference/infer
+huggingface-cli download LawrenceBai/boardeye checkpoint_best_ema.pth --local-dir inference/infer
 ```
 
 ### 5.3 執行推論與測試

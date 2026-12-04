@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 
-MODEL_REPO_ID = "LawrenceBai/rfdetr-l-pcb-defect"
+MODEL_REPO_ID = "LawrenceBai/boardeye"
 WEIGHTS_FILE = "checkpoint_best_ema.pth"
 WEIGHTS_SHA256 = "481c2ec0add64510a4e84b0f02efaf4273b00efcb8aa531ecaaa9f61094385b5"
 NUM_CLASSES = 9
@@ -52,8 +52,8 @@ PROVENANCE = json.loads((EXAMPLES_DIR / "provenance.json").read_text(encoding="u
 
 REPO_URL = "https://github.com/NextBai/boardeye"
 MODEL_URL = f"https://huggingface.co/{MODEL_REPO_ID}"
-RESULTS_URL = "https://huggingface.co/spaces/LawrenceBai/pcb-defect-results"
-BROWSER_DEMO_URL = "https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo"
+RESULTS_URL = "https://huggingface.co/spaces/LawrenceBai/boardeye-results"
+BROWSER_DEMO_URL = "https://huggingface.co/spaces/LawrenceBai/boardeye-demo"
 DATASET_URL = "https://figshare.com/articles/dataset/DsPCBSD_/24970329"
 
 _model = None

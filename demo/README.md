@@ -24,7 +24,7 @@ tags:
 
 > **本目錄是 Python／Gradio 版，在地執行。** Hugging Face 免費帳號建立 Python 容器 Space 會直接得到
 > `402 Payment Required`（本專案實測），所以**線上互動改由純前端 Static Space 承擔**：
-> <https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo>（推論跑在訪客瀏覽器，影像不上傳）。
+> <https://huggingface.co/spaces/LawrenceBai/boardeye-demo>（推論跑在訪客瀏覽器，影像不上傳）。
 > 這一版的價值是：要用 GPU、要跑批次、或想改程式時，它是可直接執行與測試的原始碼——
 > `pip install -r requirements.txt && python app.py` 就能起在 `http://127.0.0.1:7860`。
 > 檔頭 frontmatter 維持 Space-ready，日後若有 PRO 額度可直接部署同一份 `app.py`。
@@ -35,21 +35,21 @@ tags:
 > you can execute and test; the frontmatter stays Space-ready for a future PRO tier.
 
 **這是可操作的推論介面**：點內建範例圖或上傳自己的 PCB 影像，即時得到 9 類缺陷的邊界框與信心度。
-靜態的成果彙整與決策脈絡請看另一塊板子 <https://huggingface.co/spaces/LawrenceBai/pcb-defect-results>；
+靜態的成果彙整與決策脈絡請看另一塊板子 <https://huggingface.co/spaces/LawrenceBai/boardeye-results>；
 兩者用途不同，並存而非互相取代。
 
 This is the **live inference interface**: click a built-in example or upload your own PCB image
 and get 9-class defect boxes with confidence scores. The static results & decision board lives at
-<https://huggingface.co/spaces/LawrenceBai/pcb-defect-results>. The two serve different purposes and
+<https://huggingface.co/spaces/LawrenceBai/boardeye-results>. The two serve different purposes and
 coexist; neither replaces the other.
 
 | 項目 Item | 內容 |
 |---|---|
 | 模型 Model | RF-DETR-Large，9 類，三階段接力微調（v8 → v9 → v11a，10 個記錄 epoch） |
-| 權重 Weights | <https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect>（載入前核對 SHA-256） |
+| 權重 Weights | <https://huggingface.co/LawrenceBai/boardeye>（載入前核對 SHA-256） |
 | 程式碼 Code | <https://github.com/NextBai/boardeye> |
-| 線上互動（瀏覽器端） | <https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo> — 同一份權重，純前端 ONNX |
-| 靜態結果板 Board | <https://huggingface.co/spaces/LawrenceBai/pcb-defect-results> |
+| 線上互動（瀏覽器端） | <https://huggingface.co/spaces/LawrenceBai/boardeye-demo> — 同一份權重，純前端 ONNX |
+| 靜態結果板 Board | <https://huggingface.co/spaces/LawrenceBai/boardeye-results> |
 | 硬體 Hardware | 本機 CPU（2 執行緒實測）；HF 免費 CPU basic 為 2 vCPU／16 GB，但免費帳號無法託管 Python 容器 |
 | 授權 Licence | 程式碼 MIT／影像 CC BY 4.0（見下方「資料來源與授權」） |
 

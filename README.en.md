@@ -3,15 +3,15 @@
 [![CI](https://github.com/NextBai/boardeye/actions/workflows/ci.yml/badge.svg)](https://github.com/NextBai/boardeye/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
-[![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/rfdetr-l-pcb-defect)
-[![Live demo](https://img.shields.io/badge/HF%20Space-live__demo-brightgreen)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo)
-[![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/pcb-defect-results)
+[![Model](https://img.shields.io/badge/🤗-model-yellow)](https://huggingface.co/LawrenceBai/boardeye)
+[![Live demo](https://img.shields.io/badge/HF%20Space-live__demo-brightgreen)](https://huggingface.co/spaces/LawrenceBai/boardeye-demo)
+[![Results board](https://img.shields.io/badge/HF%20Space-results__board-orange)](https://huggingface.co/spaces/LawrenceBai/boardeye-results)
 
 > **Scope statement**: this repository is an academic showcase for **industrial inspection research**. It is not a commercial AOI (automated optical inspection) solution, and it makes **no** claim of being error-free or ready for production deployment.
 >
-> **Zero-install preview**: the headline metrics, per-class AP, the class-frequency inversion, the ceiling probes and the eleven archived paths are rendered into a bilingual, fully static results board hosted on a free Hugging Face **Static** Space (free CPU hours for Gradio or Docker Spaces require PRO, which is why the showcase ships as a dependency-free page): <https://huggingface.co/spaces/LawrenceBai/pcb-defect-results>.
+> **Zero-install preview**: the headline metrics, per-class AP, the class-frequency inversion, the ceiling probes and the eleven archived paths are rendered into a bilingual, fully static results board hosted on a free Hugging Face **Static** Space (free CPU hours for Gradio or Docker Spaces require PRO, which is why the showcase ships as a dependency-free page): <https://huggingface.co/spaces/LawrenceBai/boardeye-results>.
 >
-> **Live demo (inference runs in the visitor's browser)**: <https://huggingface.co/spaces/LawrenceBai/pcb-defect-demo> — the same checkpoint exported to ONNX and executed with onnxruntime-web on the visitor's own device (WebGPU first, WASM fallback), so **images are never uploaded** and there is no queue or server cost. The first visit downloads 121.6 MB of weights into the browser cache; repeat visits measured 4.4 s to ready, cold start 14.3 s, 2.7–5.0 s per image, and all five built-in examples reproduce the local PyTorch baseline box counts. For GPU, batch runs or code changes, use the Python (Gradio) version under `demo/`.
+> **Live demo (inference runs in the visitor's browser)**: <https://huggingface.co/spaces/LawrenceBai/boardeye-demo> — the same checkpoint exported to ONNX and executed with onnxruntime-web on the visitor's own device (WebGPU first, WASM fallback), so **images are never uploaded** and there is no queue or server cost. The first visit downloads 121.6 MB of weights into the browser cache; repeat visits measured 4.4 s to ready, cold start 14.3 s, 2.7–5.0 s per image, and all five built-in examples reproduce the local PyTorch baseline box counts. For GPU, batch runs or code changes, use the Python (Gradio) version under `demo/`.
 
 ## 1. Abstract
 
@@ -92,7 +92,7 @@ pip install -r inference/infer/requirements.txt   # inference side (exact pins) 
 ### 5.2 Get the weights (one Hugging Face CLI line)
 
 ```bash
-huggingface-cli download LawrenceBai/rfdetr-l-pcb-defect checkpoint_best_ema.pth --local-dir inference/infer
+huggingface-cli download LawrenceBai/boardeye checkpoint_best_ema.pth --local-dir inference/infer
 ```
 
 ### 5.3 Run inference and tests
