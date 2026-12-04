@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this code, the released weights, or the reported results, please cite the paper below."
+title: "RF-DETR-Large for Nine-Class PCB Surface Defect Detection"
+abstract: "RF-DETR-Large trained with a three-stage continuation recipe on DsPCBSD+ for nine-class PCB surface-defect detection, with a Flask API and an ONNX Runtime Web demo."
+authors:
+  - family-names: Bai
+    given-names: Tung-Chu
+    alias: Lawrence Bai
+  - family-names: Yeh
+    given-names: Sheng-Cheng
+repository-code: "https://github.com/NextBai/pcb-defect-detection"
+url: "https://doi.org/10.31224/7855"
+license: MIT
+version: 1.0.0
+date-released: "2026-12-04"
+keywords:
+  - object detection
+  - PCB defect detection
+  - RF-DETR
+  - ONNX Runtime Web
+preferred-citation:
+  type: article
+  title: "RF-DETR-Large for Nine-Class PCB Surface Defect Detection: An Empirical Evaluation of RF-DETR-Large on DsPCBSD+ with Three-Stage Continuation Training"
+  authors:
+    - family-names: Bai
+      given-names: Tung-Chu
+    - family-names: Yeh
+      given-names: Sheng-Cheng
+  year: 2026
+  doi: "10.31224/7855"
+  url: "https://doi.org/10.31224/7855"
