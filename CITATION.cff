@@ -1,11 +1,14 @@
 cff-version: 1.2.0
-message: "If you use this code, the released weights, or the reported results, please cite the paper below."
-title: "RF-DETR-Large for Nine-Class PCB Surface Defect Detection"
-abstract: "RF-DETR-Large trained with a three-stage continuation recipe on DsPCBSD+ for nine-class PCB surface-defect detection, with a Flask API and an ONNX Runtime Web demo."
+message: "Use the software DOI for the source edition. The preferred citation below covers the research paper."
+type: software
+title: "BoardEye: RF-DETR-Large for Nine-Class PCB Surface Defect Detection (source code edition)"
+doi: "10.5281/zenodo.25675514"
+abstract: "Training, evaluation, inference and web application source for nine-class PCB surface defect detection. The software archive excludes dataset samples, weights, predictions, figures and vendored libraries."
 authors:
   - family-names: Bai
     given-names: Tung-Chu
     alias: Lawrence Bai
+    orcid: "https://orcid.org/0009-0006-3031-2373"
   - family-names: Yeh
     given-names: Sheng-Cheng
 repository-code: "https://github.com/NextBai/boardeye"

@@ -166,15 +166,17 @@ boardeye/
 
 ## 10. Citation & License
 
-If your derived work uses code or weights from this repository, please cite:
+Cite the [BoardEye v1.0.0 software archive](https://doi.org/10.5281/zenodo.25675514) by Tung-Chu Bai and Sheng-Cheng Yeh for code. The archive excludes dataset samples, predictions, weights, figures and vendored libraries. Cite the [paper](https://doi.org/10.31224/7855) for methods and results.
 
 ```bibtex
-@misc{bai2026pcbdefect,
-  title        = {PCB Defect Detection with RF-DETR-Large on DsPCBSD+},
-  author       = {Bai, Lawrence and others},
-  year         = {2026},
-  howpublished = {\url{https://github.com/NextBai/boardeye}},
-  note         = {Course project and thesis work, preprint status; industrial inspection research use only}
+@software{bai_yeh_2026_boardeye,
+  author = {Bai, Tung-Chu and Yeh, Sheng-Cheng},
+  title = {BoardEye: RF-DETR-Large for Nine-Class PCB Surface Defect Detection (source code edition)},
+  year = {2026},
+  version = {1.0.0},
+  publisher = {Zenodo},
+  doi = {10.5281/zenodo.25675514},
+  url = {https://doi.org/10.5281/zenodo.25675514}
 }
 ```
 
